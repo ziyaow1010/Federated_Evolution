@@ -1,241 +1,633 @@
-%%%%%%%% ICML 2027 EXAMPLE LATEX SUBMISSION FILE %%%%%%%%%%%%%%%%%
-
 \documentclass{article}
-
-% Recommended, but optional, packages for figures and better typesetting:
 \usepackage{microtype}
 \usepackage{graphicx}
-\usepackage{subcaption}
-\usepackage{booktabs} % for professional tables
-
-% hyperref makes hyperlinks in the resulting PDF.
-% If your build breaks (sometimes temporarily if a hyperlink spans a page)
-% please comment out the following usepackage line and replace
-% \usepackage{icml2027} with \usepackage[nohyperref]{icml2027} below.
-\usepackage{hyperref}
-
-
-% Attempt to make hyperref and algorithmic work together better:
-\newcommand{\theHalgorithm}{\arabic{algorithm}}
-
-% Use the following line for the initial blind version submitted for review:
+\usepackage{booktabs}
+\usepackage[hyperfootnotes=false]{hyperref}
 \usepackage{icml2027}
-
-% For preprint, use
-% \usepackage[preprint]{icml2027}
-
-% If accepted, instead use the following line for the camera-ready submission:
-% \usepackage[accepted]{icml2027}
-
-\usepackage{amsmath}
-\usepackage{amssymb}
-\usepackage{mathtools}
-\usepackage{amsthm}
-
-
-% if you use cleveref..
+\usepackage{amsmath,amssymb}
 \usepackage[capitalize,noabbrev]{cleveref}
-
-%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
-% THEOREMS
-%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
-\theoremstyle{plain}
-\newtheorem{theorem}{Theorem}[section]
-\newtheorem{proposition}[theorem]{Proposition}
-\newtheorem{lemma}[theorem]{Lemma}
-\newtheorem{corollary}[theorem]{Corollary}
-\theoremstyle{definition}
-\newtheorem{definition}[theorem]{Definition}
-\newtheorem{assumption}[theorem]{Assumption}
-\theoremstyle{remark}
-\newtheorem{remark}[theorem]{Remark}
-
-% Todonotes is useful during development; simply uncomment the next line
-%    and comment out the line below the next line to turn off comments
-%\usepackage[disable,textsize=tiny]{todonotes}
-\usepackage[textsize=tiny]{todonotes}
-
-% The \icmltitle you define below is probably too long as a header.
-% Therefore, a short form for the running title is supplied here:
-\icmltitlerunning{Submission and Formatting Instructions for ICML 2027}
+\newcommand{\method}{FedEvo}
+\newcommand{\bank}{\mathcal{B}}
+\newcommand{\pool}{\mathcal{P}}
+\newcommand{\data}{\mathcal{D}}
+\newcommand{\emptyctx}{\varnothing}
+\newcommand{\score}[2]{\ensuremath{#1\,{\scriptstyle\pm}\,#2}}
+\newcommand{\best}[2]{\ensuremath{\mathbf{#1}\,{\scriptstyle\pm}\,#2}}
+\icmltitlerunning{Federated Evolution without Local Models}
 
 \begin{document}
-
 \twocolumn[
-  \icmltitle{Federated Evolution without Local Models}
-
-  % It is OKAY to include author information, even for blind submissions: the
-  % style file will automatically remove it for you unless you've provided
-  % the [accepted] option to the icml2027 package.
-
-  % List of affiliations: The first argument should be a (short) identifier you
-  % will use later to specify author affiliations Academic affiliations
-  % should list Department, University, City, Region, Country Industry
-  % affiliations should list Company, City, Region, Country
-
-  % You can specify symbols, otherwise they are numbered in order. Ideally, you
-  % should not use this facility. Affiliations will be numbered in order of
-  % appearance and this is the preferred way.
-  \icmlsetsymbol{equal}{*}
-
-  \begin{icmlauthorlist}
-    \icmlauthor{Firstname1 Lastname1}{equal,yyy}
-    \icmlauthor{Firstname2 Lastname2}{equal,yyy,comp}
-    \icmlauthor{Firstname3 Lastname3}{comp}
-    \icmlauthor{Firstname4 Lastname4}{sch}
-    \icmlauthor{Firstname5 Lastname5}{yyy}
-    \icmlauthor{Firstname6 Lastname6}{sch,yyy,comp}
-    \icmlauthor{Firstname7 Lastname7}{comp}
-    %\icmlauthor{}{sch}
-    \icmlauthor{Firstname8 Lastname8}{sch}
-    \icmlauthor{Firstname8 Lastname8}{yyy,comp}
-    %\icmlauthor{}{sch}
-    %\icmlauthor{}{sch}
-  \end{icmlauthorlist}
-
-  \icmlaffiliation{yyy}{Department of XXX, University of YYY, Location, Country}
-  \icmlaffiliation{comp}{Company Name, Location, Country}
-  \icmlaffiliation{sch}{School of ZZZ, Institute of WWW, Location, Country}
-
-  \icmlcorrespondingauthor{Firstname1 Lastname1}{first1.last1@xxx.edu}
-  \icmlcorrespondingauthor{Firstname2 Lastname2}{first2.last2@www.uk}
-
-  % You may provide any keywords that you find helpful for describing your
-  % paper; these are used to populate the "keywords" metadata in the PDF but
-  % will not be shown in the document
-  \icmlkeywords{Machine Learning, ICML}
-
-  \vskip 0.3in
+\icmltitle{Federated Evolution without Local Models}
+\begin{icmlauthorlist}
+\icmlauthor{Anonymous Authors}{anon}
+\end{icmlauthorlist}
+\icmlaffiliation{anon}{Anonymous Institution}
+\icmlcorrespondingauthor{Anonymous Author}{}
+\icmlkeywords{Federated learning, language agents, skill learning, knowledge distillation}
+\vskip 0.3in
 ]
-
-% this must go after the closing bracket ] following \twocolumn[ ...
-
-% This command actually creates the footnote in the first column listing the
-% affiliations and the copyright notice. The command takes one argument, which
-% is text to display at the start of the footnote. The \icmlEqualContribution
-% command is standard text for equal contribution. Remove it (just {}) if you
-% do not need this facility.
-
-% Use ONE of the following lines. DO NOT remove the command.
-% If you have no special notice, KEEP empty braces:
-\printAffiliationsAndNotice{}  % no special notice (required even if empty)
-% Or, if applicable, use the standard equal contribution text:
-% \printAffiliationsAndNotice{\icmlEqualContribution}
+\printAffiliationsAndNotice{}
 
 \begin{abstract}
-  This document provides a basic paper template and submission guidelines.
-  Abstracts must be a single paragraph, ideally between 4--6 sentences long.
-  Gross violations will trigger corrections at the camera-ready phase.
+Agents that access a model through an API accumulate experience in their own environments but cannot update the model locally. We introduce Federated Evolution (FE), which places non-parametric learning at the clients that collect experience and parametric learning at the server that hosts the model. Our algorithm, FedEvo, lets clients use the API to propose and verify skills and submit edits with paired evaluation statistics. The server uses these skills to solve public tasks, removes skill text from the inputs, and trains on successful actions for deployment without a skill library. Across five benchmarks, FedEvo improves success by 5.0 to 47.1 percentage points over the base model. On ALFWorld, a single round with six specialized clients reaches 76.3\% success, compared with 59.1\% for the best individual source and 31.8\% for server self-training on the same public tasks.
 \end{abstract}
 
 \section{Introduction}
+\label{sec:intro}
 
-\section*{Accessibility}
+Federated learning (FL) gives a population of clients a way to train a shared model from distributed data. In federated averaging, each client receives the model, updates it on local examples, and sends the resulting parameters back to the server \citep{fedavg}. The client that owns the data also supplies the computation needed to optimize a local copy of the model.
 
-Authors are kindly asked to make their submissions as accessible as possible
-for everyone including people with disabilities and sensory or neurological
-differences. Tips of how to achieve this and what to pay attention to will be
-provided on the conference website \url{http://icml.cc/}.
+\begin{figure}[t]
+\centering
+\includegraphics[width=\columnwidth]{figures/coverage.pdf}
+\caption{\textbf{One model learns from six specialists.} Rows identify the source of the skills used for server training. Columns give test success (\%) by ALFWorld task type. Outlines mark the source's own type. The public tasks are fixed and all models run without skills at test time. Round one, seed 0.}
+\label{fig:coverage}
+\end{figure}
 
-\section*{Software and Data}
+For agents served through an API, these resources are often separated. A robot can try a different grasp and observe whether the object moves. A shopping agent can discover which sequence of filters finds an item that satisfies a request. Both can evaluate alternative ways of acting. The weights that determine their actions reside at the model provider. Even a small local adapter requires access to the underlying model during training \citep{lora,flora}.
 
-If a paper is accepted, we strongly encourage the publication of software and
-data with the camera-ready version of the paper whenever appropriate. This can
-be done by including a URL in the camera-ready copy. However, \textbf{do not}
-include URLs that reveal your institution or identity in your submission for
-review. Instead, provide an anonymous URL or upload the material as
-``Supplementary Material'' into the OpenReview reviewing system. Note that
-reviewers are not required to look at this material when writing their review.
+We propose \emph{Federated Evolution} (FE), a division of learning between data owners and a model provider. Its organizing principle is to perform \emph{non-parametric learning where the data reside and parametric learning where the compute resides}. A client changes how it acts by editing a persistent collection of procedures, or skills. It evaluates each change in its own environment using the shared model API. The server learns from the resulting skills by updating the parameters of the model behind that API. In the next round, every client can use the improved model.
 
-% Acknowledgements should only appear in the accepted version.
-\section*{Acknowledgements}
+A skill can be valuable to the federation even if only one client can use it directly. Consider six households with different tasks. A procedure for heating an object is useful in a kitchen and hard to validate in a room without a microwave. Requiring every household to benefit from the procedure would discard the very experience that makes the kitchen valuable. Conversely, including every procedure in every prompt asks the model to select among instructions that can be irrelevant to the current task.
 
-\textbf{Do not} include acknowledgements in the initial version of the paper
-submitted for blind review.
+Our algorithm, \method{}, separates the scope of a skill from the reach of the model update. Clients validate edits locally. Other clients test whether the same edit helps in their environments. The server retains specialized skills under their original task types and gives broadly useful skills a wider scope. It then applies the appropriate skills to a disjoint pool of public tasks with executable success checks. The guided model generates its own demonstrations. The server removes the skill text from the inputs and fits a single model to the successful actions. This procedure lets a client contribute a useful training signal even when none of its peers can use its skill directly.
 
-If a paper is accepted, the final camera-ready version can (and usually should)
-include acknowledgements.  Such acknowledgements should be placed at the end of
-the section, in an unnumbered section that does not count towards the paper
-page limit. Typically, this will include thanks to reviewers who gave useful
-comments, to colleagues who contributed to the ideas, and to funding agencies
-and corporate sponsors that provided financial support.
+\Cref{fig:coverage} illustrates the effect. Training on skills from the cleaning client yields 86.2\% success on cleaning tasks and no successes on heating tasks. Using the heating client alone recovers heating performance but reduces cleaning success to 58.6\%. With all six clients, one model solves 84.5\% of cleaning tasks and 56.4\% of heating tasks. Across the full test set, it solves more tasks than a collection of six specialists selected by the true task type.
+
+Our contributions are threefold.
+\begin{itemize}
+\item We formulate FE for clients that can query a model and evaluate actions but hold no model weights. The learning objective is the performance of one shared model with no skills in its inference context.
+\item We develop \method{}, which combines paired validation of skill edits with task-specific routing and server training on public interactions. Its federated updates consist of text and evaluation statistics.
+\item We study five interactive benchmarks, including simulated robot manipulation. We measure how much clients expand the set of public tasks the server can solve and trace the benefit of federation to coverage across heterogeneous tasks.
+\end{itemize}
+
+\section{Related Work}
+\label{sec:related}
+
+\paragraph{Federated optimization.}
+Client heterogeneity affects both the direction of local updates and how much clients benefit from one another. SCAFFOLD corrects local drift with control variates \citep{scaffold}, while pFedGraph estimates collaboration weights for personalized models \citep{graph}. Large language models make the cost of local optimization particularly salient. FedKSeed compresses communication using shared random seeds and zeroth-order updates \citep{fedkseed}. FLoRA aggregates low-rank factors from clients with different training capacities \citep{flora}. \citet{park} study population-based federated optimization under the same short name, FedEvo. In interactive environments, FedAgent and Fed-SE train local policies from experience and combine their parameter updates \citep{fedagent,fedse}. SemFed shares summaries of behavior and uses them to train local policies on ALFWorld and WebShop \citep{semfed}. Our clients optimize a set of procedures through an API. All parameter updates occur on the server.
+
+\paragraph{Federated distillation.}
+FedMD uses predictions on public examples to transfer knowledge between heterogeneous models \citep{fedmd}. FedDF trains a server model from an ensemble of client models on unlabeled data \citep{feddf}. FedGen learns a generator to supply additional supervision \citep{fedgen}. When clients have different expertise, the choice of whose predictions to trust depends on the example \citep{trust}. In \method{}, public tasks serve a related purpose. A task selects a procedure supplied by a client. The server can execute that procedure using its own policy and check the outcome in the public environment. This construction supplies a teacher even when no client can provide logits.
+
+\paragraph{Federated learning in context.}
+Language interfaces support several forms of collaboration. FedTextGrad aggregates optimized prompts \citep{textgrad}, FICAL exchanges linguistic knowledge for agent learning \citep{fical}, and Fed-ICL refines answers through repeated interactions \citep{fedicl}. FedAgentKE aggregates reasoning patterns across agent frameworks \citep{agentke}. FederatedSkill communicates edits to personalized skill libraries \citep{fskill}. FedSkillGit tests candidate revisions across clients \citep{git}, P-FedSkill selects skills by applicability and measured utility \citep{personal}, and FedRSI transfers changes to agent software \citep{fedrsi}. We study how such procedural updates can improve the model itself. We turn the accepted edits into public training examples and evaluate the resulting weights with the entire library removed.
+
+\paragraph{Learning from skills.}
+SkillRL builds and revises a library from agent experience \citep{skillrl}. Skill-SD uses skills as privileged context for a teacher \citep{skillsd}. SkillCycle alternates policy learning and skill revision \citep{cycle}, and EvoOPD transfers verified corrections through action-level distillation \citep{rvd}. CGSI identifies unsupported references that can remain in responses after removing skill text from prompts \citep{cgsi}. Our study connects skill learning to federated distillation. The environments that supply procedural knowledge and the environments that supply supervised examples are disjoint. This separation allows us to measure what each client contributes while holding the server's task pool fixed.
+
+\section{Federated Evolution}
+\label{sec:fe}
+
+\begin{figure*}[t]
+\centering
+\includegraphics[width=\textwidth]{figures/overview.pdf}
+\caption{\textbf{One round of Federated Evolution.} Clients use an API to try and validate changes in their own environments. The server keeps locally useful skills under their task types and uses peer evaluations to decide which skills to share more widely. The server runs the current model on public tasks with the selected skills and trains on successful actions with the skills removed. The updated API carries the result back to every client.}
+\label{fig:overview}
+\end{figure*}
+
+\subsection{Learning with API access}
+\label{sec:problem}
+
+Let $K$ clients interact with task distributions $P_1,\ldots,P_K$. A task $x$ specifies a goal, an environment, and an outcome function $R_x(\tau)\in[0,1]$ for a trajectory $\tau$. At step $t$, the client sends a prompt constructed from the goal, available interaction history $h_t$, and optional skill text $s$ to a server that samples a response $a_t\sim\pi_\theta(\cdot\mid h_t,s)$. The client executes the response and observes the result. The client controls the environment and the prompts. Only the server stores and optimizes $\theta$.
+
+For population weights $p_i\geq 0$ summing to one, our objective is
+\begin{equation}
+\label{eq:objective}
+\begin{gathered}
+\max_\theta\ \sum_{i=1}^K p_i J_i(\theta,\emptyctx),\\
+J_i(\theta,B)=\mathbb{E}_{x\sim P_i,\,\tau\sim\pi_\theta[B](x)}
+  [R_x(\tau)] .
+\end{gathered}
+\end{equation}
+Here $\pi_\theta[B]$ retrieves procedures from library $B$ before acting. The empty library $\emptyctx$ leaves the ordinary task prompt, tools, and observations intact. Evaluating $J_i(\theta,\emptyctx)$ captures the benefit available to a client that starts with no stored procedures.
+
+The server has a public pool $\pool$ of executable tasks without reference solutions. Public and client tasks can require the same procedures. Their instances are distinct, and test instances are held out from both. This overlap in procedures is what lets a heating rule learned in one kitchen generate supervision in another. The public pool determines which parts of the clients' expertise can be exercised during training.
+
+\paragraph{Two learning variables.}
+At round $r$, clients interact with $\pi_{\theta_r}$ and update their libraries $B_i$ using local feedback. With the libraries fixed, the server builds a dataset of successful public interactions and updates $\theta$. A new skill changes which public trajectories become available. The updated policy in turn changes which failures clients observe and which skills help in the next round. \Cref{fig:overview} gives the protocol.
+
+\subsection{Client-side non-parametric learning}
+\label{sec:local}
+
+Each client keeps a task-specific section and a collection of general skills, following the SkillBank format of \citet{skillrl}. A skill contains an applicability condition and a procedure. For the text benchmarks, the client retrieves its task-specific section and up to six general skills by template matching. This lookup requires only task labels and text operations on the client.
+
+\paragraph{Proposing a revision.}
+The client first runs the current API policy on exploration tasks. For each proposal it supplies a remote writer with up to eight successes and eight failures. The writer summarizes the experience and proposes a new section containing four to six skills. A candidate $u$ replaces the current task-specific section, producing $B_i[u]$. Replacing the section lets the writer revise or retire a procedure when the model changes. The client keeps its current library until a candidate passes validation.
+
+\paragraph{Paired evaluation.}
+For a held-out set $V$, let $r_x(B)$ be the outcome from running the current policy with library $B$ on task $x$. We pair the two executions by task and random seed and compute
+\begin{equation}
+\label{eq:margin}
+M_i(B',B;V)=\sum_{x\in V}\bigl[r_x(B')-r_x(B)\bigr].
+\end{equation}
+For binary outcomes this margin is the number of wins minus the number of losses. For shopping tasks it sums changes in reward, retaining credit for partial progress. Pairing removes the contribution of tasks on which the two runs receive identical rewards.
+
+Client $i$ selects the candidate with largest $M_i(B_i[u],B_i;V_i)$ and installs it if its margin reaches the local threshold $\lambda$. A client can install at most one revision per round. The update contains the selected text, its scope, and paired validation statistics. For binary rewards, the client reports the counts of wins, losses, and trials. Scored evaluations use the corresponding summed reward difference. Clients with no qualifying candidate retain their previous sections.
+
+\subsection{Aggregating specialized knowledge}
+\label{sec:aggregate}
+
+The server indexes each accepted section by its source. An edit can guide training on public tasks of the source type as soon as it passes local validation. A separate decision determines whether to apply it to other task types.
+
+Let $\widetilde B_j$ be peer $j$'s library after its own local update in the current round. Peer $j$ adds $u$ as general guidance and evaluates its marginal contribution
+\begin{equation}
+m_{j,u}=M_j(\widetilde B_j\oplus u,\widetilde B_j;V_{j,u}).
+\end{equation}
+Both arms include the peer's newly installed section. This comparison attributes the change in reward to the incoming edit. The server promotes an edit from client $i$ when
+\begin{equation}
+\label{eq:promotion}
+\sum_{j\ne i}m_{j,u}\geq\gamma,\qquad
+\min_{j\ne i}\frac{m_{j,u}}{|V_{j,u}|}\geq-\epsilon .
+\end{equation}
+The first condition tests aggregate utility. The second bounds the largest measured decline at a peer. Promoted edits enter the general collection of the other clients. An edit that misses either threshold stays under its source type in the server's library.
+
+\begin{algorithm}[t]
+\caption{\method{} for API clients}
+\label{alg:fe}
+\begin{algorithmic}[1]
+\REQUIRE Base policy $\pi_{\theta_0}$, public pool $\pool$, rounds $T$
+\STATE Initialize empty libraries and public archive $A$
+\FOR{$r=0,\ldots,T-1$}
+  \FOR{each client $i$ in parallel}
+    \STATE Explore with $\pi_{\theta_r}[B_i]$ and propose revisions
+    \STATE Test revisions against $B_i$ using \cref{eq:margin}
+    \STATE Install and report the best qualifying revision
+  \ENDFOR
+  \STATE Update source sections with installed revisions
+  \FOR{each installed revision $u$}
+    \STATE Collect paired statistics from peers
+    \STATE Extend the scope of $u$ if \cref{eq:promotion} holds
+  \ENDFOR
+  \STATE Route skills and collect public successes with $\pi_{\theta_r}$
+  \STATE Update $A$ and construct $\data_r$ with skills removed
+  \IF{$\data_r$ is nonempty}
+    \STATE Fit a fresh adapter to $\data_r$ from $\theta_0$ by \cref{eq:sft}
+  \ELSE
+    \STATE Keep $\theta_{r+1}=\theta_r$
+  \ENDIF
+  \STATE Serve the resulting $\pi_{\theta_{r+1}}$ through the API
+\ENDFOR
+\end{algorithmic}
+\end{algorithm}
+
+\paragraph{Aggregation by scope.}
+For a public task of type $c$, the server retrieves the corresponding source section together with its eligible general skills. We denote the resulting text by $s_r(x)$. Skills from different sources can therefore guide different public tasks in the same round. This property matters when types have little overlap. Even with zero promotions, the server can train a shared model from all locally accepted sections. Cross-client validation controls how widely a skill is used during collection. Parameter sharing across tasks occurs in the server update.
+
+\begin{table*}[t]
+\caption{\textbf{Task success (\%) at deployment.} Prompt uses the final skill libraries with the original model. FedEvo uses the final scheduled model with no skill text. Gains are percentage points over Base. We report means and sample standard deviations over three seeds for the first three benchmarks. ScienceWorld and LIBERO-PRO use one seed. Bold marks the best value in each row.}
+\label{tab:main}
+\centering
+\small
+\renewcommand{\arraystretch}{1.12}
+\begin{tabular*}{\textwidth}{@{\extracolsep{\fill}}lcrrcccr@{}}
+\toprule
+& & & & \multicolumn{2}{c}{Original model} & Updated model & \\
+\cmidrule(lr){5-6}\cmidrule(lr){7-7}
+Benchmark & Clients & Test & Rounds & Base & Prompt & FedEvo & Gain \\
+\midrule
+ALFWorld & 6 & 274 & 3 & \score{31.9}{1.4} & \score{69.7}{2.0} & \best{79.0}{3.6} & $+47.1$ \\
+WebShop & 3 & 500 & 5 & \score{6.9}{0.4} & \score{25.0}{4.5} & \best{45.4}{6.4} & $+38.5$ \\
+AppWorld & 3 & 168 & 3 & \score{26.4}{2.4} & \score{29.2}{4.5} & \best{40.1}{10.2} & $+13.7$ \\
+ScienceWorld & 7 & 271 & 3 & 30.6 & \textbf{49.8} & 48.3 & $+17.7$ \\
+LIBERO-PRO & 6 & 300 & 1 & 57.0 & \textbf{64.7} & 62.0 & $+5.0$ \\
+\bottomrule
+\end{tabular*}
+\end{table*}
+
+\subsection{Server-side parametric learning}
+\label{sec:server}
+
+\paragraph{Generating supervision.}
+The server runs the current policy with $s_r(x)$ on public tasks and retains trajectories that pass the environment's success check. Every skill in the collection prompt must be eligible for that task type. The server checks task identifiers against the public split before admitting examples. If the federation has yet to produce an eligible skill, the model stays unchanged.
+
+The archive accumulates successful public trajectories across rounds. For each task, the server keeps up to two trajectories, giving priority to guided runs and then to shorter solutions. This cap limits the influence of tasks the model can solve repeatedly. For each retained decision the server reconstructs the input $h_t$ without the skill block and keeps the original response $a_t$ as the target. For instance, the model may have used a heating procedure to choose the next appliance action. Its training input contains the goal and observed kitchen state, and the target records that action.
+
+\paragraph{Distilling into the API model.}
+The server shuffles the examples and uses up to 4,000 for the round. Let $\data_r$ denote the selected input and response pairs. With base weights $\theta_0$ and a low-rank adapter $\phi$, the server minimizes the response loss
+\begin{equation}
+\label{eq:sft}
+\mathcal L_r(\phi)=-\frac{1}{|\data_r|}
+\sum_{(h,a)\in\data_r}\log\pi_{\theta_0+\Delta_\phi}(a\mid h,\emptyctx).
+\end{equation}
+The likelihood factors over response tokens. The model receives only the information available at deployment. For AppWorld we pack the decisions of a conversation into a single sequence.
+
+Each round initializes a fresh adapter on the same base model \citep{lora}. This choice decouples the history of accepted demonstrations from the history of optimizer steps. An early demonstration can remain useful even after its originating skill has been revised. The server loads the new adapter into the inference service. Clients continue using the API without downloading a checkpoint. \Cref{alg:fe} summarizes one training run.
+
+\paragraph{Weighting client contributions.}
+In federated averaging, a server can weight local updates directly by sample count. Here the public tasks mediate each client's influence. Let $d_c$ count the examples in $\data_r$ from public tasks of type $c$. Its share $d_c/|\data_r|$ depends on public task frequency, guided success, and the number of decisions per solution. A rare procedure can pass every local check yet generate little supervision if few public tasks call for it.
+
+\paragraph{Cost per round.}
+Let $b$ be the maximum number of proposals per client, $v$ the number of local validation tasks, and $q$ the number of peer validation tasks per edit. Each client can reuse the current library's outcomes across proposals, giving at most $(b+1)v$ local validation episodes. With $U$ installed edits, the server collects $U(K-1)$ peer summaries, each based on $q$ paired comparisons. Clients run environments and issue API requests. The server bears the cost of hosting the policy, executing public tasks, and fitting the adapter.
+
+\paragraph{Information flow.}
+The federated update channel carries skill text and validation statistics. The server training set consists entirely of public interactions. Inference is a separate channel. The model service sees the prompts required to act, and the writer sees the selected experience it summarizes. A deployment therefore places both services within the trust boundary for those inputs.
+
+\section{Experiments}
+\label{sec:experiments}
+
+We measure the performance of the updated API without skills, the contribution of client guidance to server training, and the value of collaboration under different partitions of the same task population.
+
+\subsection{Experimental setup}
+\label{sec:setup}
+
+\paragraph{Clients and environments.}
+We simulate clients by partitioning environments along dimensions that change the procedures needed for success. In ALFWorld \citep{alf}, each of six clients has one household task type. In WebShop \citep{webshop}, clients specialize in beauty, fashion, or garden products. The test set also includes electronics and groceries. AppWorld \citep{app} assigns clients to Spotify, Venmo, and utilities. These agents write and execute code against application APIs. In ScienceWorld \citep{science}, seven clients conduct experiments on different science topics. For robot manipulation, we combine the object, goal, and spatial suites with two LIBERO-PRO perturbations \citep{libero}, giving six clients. The server uses the corresponding unperturbed environments. \Cref{app:setup} details the splits and interaction budgets.
+
+\paragraph{Models and optimization.}
+All five benchmarks use Qwen3.5-4B \citep{qwen} as the shared API model. We enable vision for the EVA manipulation agent \citep{eva}. Clients query Claude Opus 5.5 \citep{claude} to write skill proposals from experience. The shared policy generates the actions for server training. We use the interaction templates of \texttt{verl-agent} \citep{gigpo} for ALFWorld and WebShop and adapt the action space for ScienceWorld. The server fits rank-16 LoRA adapters for three epochs at a learning rate of $10^{-4}$, following the adapter settings of \citet{cgsi}.
+
+\paragraph{Evaluation.}
+We run each test instance once per seed. The success rate weights task types by their share of the test set. We report the last scheduled round. \emph{Base} uses the original model with its ordinary task prompt. \emph{Prompt} gives the same model the applicable skills from the final libraries. \emph{FedEvo} runs the updated model without skills. For ALFWorld we combine the official seen and unseen test splits. AppWorld uses \texttt{test\_normal}. We evaluate ScienceWorld on the easy preset. All comparisons within a seed use the same test tasks and evaluation seed.
+
+\paragraph{Training controls.}
+In \emph{Server only}, the server collects successes from the same public pool without client skills and fits the same type of adapter. In \emph{One source}, it uses skills from just one client. Each source gets its own server training run and evaluation on the entire test set. We compare these controls to the first round of \method{} so that all methods start collection with the same base weights. We report the mean across sources and the best individual score in hindsight. The source, partition, and peer validation comparisons use seed 0.
+
+\subsection{Performance without a skill library}
+
+\Cref{tab:main} shows that the updated model improves over Base on all five benchmarks. On ALFWorld, supplying the final skills in context raises success from 31.9\% to 69.7\%. Training with the guided trajectories raises success further to 79.0\% with the original inference interface. WebShop shows the largest separation between prompting and training. The trained model solves 45.4\% of goals compared with 25.0\% for Prompt. On both benchmarks, this ordering holds for each of the three seeds.
+
+The effects differ across environments. In AppWorld, two seeds gain 14.3 and 18.5 points over Prompt, while the third ties it at 28.6\%. In that run, the utilities client installs no revision across three rounds. On ScienceWorld and LIBERO-PRO, the trained model recovers most of the improvement provided by prompting, finishing 1.5 and 2.7 points below Prompt, respectively. The corresponding gains over Base are 17.7 and 5.0 points through the ordinary API.
+
+\begin{table}[t]
+\caption{\textbf{Fresh ALFWorld instances.} After fixing the protocol, we evaluated all three final models and libraries on 50 new tasks of each type. Entries are mean success rates (\%).}
+\label{tab:fresh}
+\centering
+\small
+\begin{tabular*}{\columnwidth}{@{\extracolsep{\fill}}lrrr@{}}
+\toprule
+Type & Base & Prompt & FedEvo \\
+\midrule
+Look & 30.7 & 85.3 & \textbf{93.3} \\
+Pick & 52.7 & \textbf{82.7} & 80.0 \\
+Clean & 23.3 & 69.3 & \textbf{82.0} \\
+Cool & 11.3 & 76.7 & \textbf{79.3} \\
+Heat & 8.0 & 71.3 & \textbf{78.0} \\
+Two objects & 28.0 & 56.0 & \textbf{69.3} \\
+\midrule
+All & \score{25.7}{2.0} & \score{73.6}{2.5} & \best{80.3}{1.9} \\
+\bottomrule
+\end{tabular*}
+\end{table}
+
+\paragraph{New instances and categories.}
+We reserved a separate set of 300 ALFWorld tasks outside the original partitions and evaluated it once after fixing the method. Equal numbers of tasks per type remove the influence of the original test frequencies. \Cref{tab:fresh} shows that \method{} exceeds Prompt in five of six types. The largest differences occur on two-object and cleaning tasks. Picking is the exception, where Prompt leads by 2.7 points. On WebShop, the updated model also improves on both categories absent from the client partition. Success rises from 13\% to 52\% on electronics and from 4\% to 20\% on groceries in seed 0.
+
+\subsection{How client skills change server training}
+\label{sec:ablation}
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\columnwidth]{figures/public.pdf}
+\caption{\textbf{Skill guidance expands public task coverage.} Bars give the fraction of the public pool solved by the base policy in round one. Labels count solved tasks out of the pool size. Both runs use the same public tasks (seed 0).}
+\label{fig:public}
+\end{figure}
+
+\begin{table}[t]
+\caption{\textbf{Effect of client guidance on test success (\%).} Both training runs use the same public pool and start from Base. The last column gives paired wins and losses for FedEvo against Server only. Round one, seed 0.}
+\label{tab:server}
+\centering
+\small
+\begin{tabular*}{\columnwidth}{@{\extracolsep{\fill}}lrrrr@{}}
+\toprule
+& & Server & & Paired \\
+Benchmark & Base & only & FedEvo & W/L \\
+\midrule
+ALFWorld & 32.5 & 31.8 & \textbf{76.3} & 131/9 \\
+WebShop & 6.8 & 9.2 & \textbf{25.4} & 86/5 \\
+AppWorld & 26.8 & 29.8 & \textbf{41.7} & 36/16 \\
+ScienceWorld & 30.6 & 36.2 & \textbf{45.4} & 55/30 \\
+LIBERO-PRO & 57.0 & 55.3 & \textbf{62.0} & 24/4 \\
+\bottomrule
+\end{tabular*}
+\end{table}
+
+\paragraph{Public supervision.}
+A server can already attempt every public task before receiving a client update. The limiting quantity is the number of distinct tasks on which those attempts produce a successful demonstration. \Cref{fig:public} shows that client skills increase this quantity on all four text benchmarks. ALFWorld yields 347 solved tasks with skills and 134 without them. Even if every unguided success is also a guided success, at least 213 of the 347 guided solutions cover tasks for which the unguided run supplies no demonstration. The corresponding lower bound on WebShop is 24 out of 34. The client contribution changes which tasks enter the training set.
+
+\paragraph{Downstream performance.}
+These differences persist after the server removes the guidance from training inputs. In \cref{tab:server}, unguided self-training changes ALFWorld success from 32.5\% to 31.8\%. Training on guided public interactions reaches 76.3\%. In a paired comparison, 131 tasks switch from failure to success and nine switch in the opposite direction. On ScienceWorld, unguided self-training already adds 5.6 points over Base, and client skills add another 9.2 points. The table measures the combined effect of changes in the number, identity, and quality of successful demonstrations.
+
+\subsection{What federation adds across clients}
+\label{sec:hetero}
+
+\paragraph{Source coverage.}
+The six one-source runs in \cref{fig:coverage} average 46.5\% on ALFWorld. The best source, cleaning, reaches 59.1\%. The federated model reaches 76.3\% with the same public pool. Some sources transfer well to particular tasks. For example, the cleaning source solves 63.4\% of the two-object tasks, exceeding the two-object source itself. No individual source achieves this coverage across all six types.
+
+We can separate improvements on a source's own type from improvements on the other five. Let $n_c$ denote the number of test tasks of type $c$, and let $a_{ic}$ and $f_c$ be the success fractions of source $i$ and the federated model on that type. For $N=\sum_c n_c$ and $K$ sources, the gain over the mean source is
+\begin{equation}
+\label{eq:coverage}
+\frac{1}{KN}\left[
+\sum_c n_c(f_c-a_{cc})+
+\sum_c\sum_{i\ne c} n_c(f_c-a_{ic})\right].
+\end{equation}
+The first term uses the outlined cells in \cref{fig:coverage}. Routing each task to its matching specialist gives $200/274$ successes (73.0\%), compared with $209/274$ for the shared model. Across the other five source choices per task, the specialists solve 565 of 1,370 comparisons. The shared model solves $5\times209=1{,}045$. Thus 480 of the 489 net gains in \cref{eq:coverage} come from cases outside a source's own specialty. This decomposition reuses the same 274 tasks for each source. \Cref{app:types} gives the counts for each row.
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\columnwidth]{figures/partitions.pdf}
+\caption{\textbf{Task partition and the value of collaboration.} Each pair compares FedEvo with the average one-source model on all 274 ALFWorld tasks. IID and Dirichlet use three clients, room uses four, and task type uses six. Round one, seed 0.}
+\label{fig:part}
+\end{figure}
+
+\paragraph{Changing the partition.}
+\Cref{fig:part} varies the distribution of expertise. Holding the client count at three, switching from IID allocation to a Dirichlet split with concentration 0.5 reduces the one-source average from 62.3\% to 51.2\%. The federated model stays at 69.3\%. With four clients defined by room, the distinction is most visible in kitchens. The three non-kitchen sources solve 22.8\% to 31.7\% of kitchen tasks. The kitchen source reaches 62.1\%, and the shared model reaches 67.6\%. With six disjoint task types the gain over the mean source reaches 29.8 points.
+
+\paragraph{Specialization beyond households.}
+In ScienceWorld, five of seven clients install a revision in round one. Their individual models average 36.0\% success, with the best at 40.6\%. The shared model reaches 45.4\%. The classification source alone solves 85.0\% of classification tasks, a rate the shared model matches. Transfer can also have a cost. On forces, success decreases from 50.0\% for Base to 40.0\% after one round and 30.0\% after three. This distinction between population and topic performance motivates measuring both when deciding which update to deploy.
+
+\begin{table}[t]
+\caption{\textbf{Scope of accepted revisions.} Counts sum over rounds and seeds. Each promoted revision is also included in the installed count. The last column is the share of installed revisions that retain their original scope.}
+\label{tab:scope}
+\centering
+\small
+\begin{tabular*}{\columnwidth}{@{\extracolsep{\fill}}lrrrr@{}}
+\toprule
+& Proposed & Installed & Promoted & Scoped \\
+\midrule
+ALFWorld & 108 & 33 & 3 & 90.9\% \\
+WebShop & 90 & 14 & 4 & 71.4\% \\
+AppWorld & 41 & 11 & 2 & 81.8\% \\
+ScienceWorld & 21 & 9 & 3 & 66.7\% \\
+\bottomrule
+\end{tabular*}
+\end{table}
+
+\paragraph{Sharing a skill versus sharing its effect.}
+\Cref{tab:scope} traces how far a proposal travels. At least two thirds of the installed revisions on every text benchmark retain their original scope. Across three ALFWorld runs, clients install 33 of 108 proposed revisions. Only three qualify as general skills, all in seed 2. Seeds 0 and 1 therefore reach 74.8\% and 80.7\% without a single cross-client promotion. A task-specific revision enters the corresponding public rollouts and contributes to the same parameter update as the other sections. A client can acquire the resulting behavior through the API even if its own library never contains the source text.
+
+When clients have overlapping tasks, we also compare the promotion rule to sharing without the peer check. On the room and Dirichlet splits, checking raises success from 70.4\% to 73.7\% and from 65.3\% to 69.3\%. On the IID split, unrestricted sharing performs better, 71.9\% versus 69.3\%. The largest measured benefit of peer checks occurs on the Dirichlet split, where the same task types occur at different frequencies across clients.
+
+\begin{figure*}[t]
+\centering
+\includegraphics[width=\textwidth]{figures/rounds.pdf}
+\caption{\textbf{Success over communication rounds.} Round zero is the original policy. The solid line evaluates each updated policy without skills. The horizontal line is the original policy with the final skill library. Shading gives one sample standard deviation across three seeds. ScienceWorld uses one seed.}
+\label{fig:rounds}
+\end{figure*}
+
+\subsection{Learning across rounds}
+\label{sec:rounds}
+
+\Cref{fig:rounds} tracks the model behind the API. ALFWorld improves most in the first round, from 31.9\% to nearly 73\%. Two more rounds bring the mean to 79.0\%. WebShop continues to improve through round four, rising from 30.3\% in the first round to 45.3\%, followed by a 0.1 point gain in the fifth. On ScienceWorld, the number of solved public tasks rises from 256 to 356 to 380 out of 501, while test success rises from 45.4\% to 48.3\%. Success on additional public tasks translates into progressively smaller test gains in this setting.
+
+The dynamics vary by seed. In AppWorld seed 2, no proposal passes in round one. The API stays at 23.8\%, then improves to 33.3\% and 43.5\% in subsequent rounds. In seed 1, the second round reaches 35.7\% and the last falls to 28.6\%. Validation sets on AppWorld contain at most 12 tasks. A single extra success can qualify a revision for installation on this benchmark. \Cref{app:results} reports scores for every seed and round.
+
+\paragraph{How much experience accumulates.}
+The ALFWorld archive supplies the full 4,000 training examples from round one onward. Later rounds change which decisions appear in training while the example count stays fixed. WebShop starts with 200 to 293 examples across seeds and ends with 1,038 to 1,241. Here each round expands a comparatively small training set. Together these cases illustrate two ways in which repeated interaction can change the supervision available to the model.
+
+\subsection{Transfer to robot manipulation}
+\label{sec:robot}
+
+The robot clients search over concrete changes to an action plan (\cref{app:robot}). After repeated failures on an instruction, a client varies one field at a time, such as the grasp mode, placement mode, or selected object. A writer converts successful changes into EVA knowledge entries. Each entry is retrieved by an object phrase in the instruction. Of eight discoveries, six pass local checks, five pass peer checks, and four apply to tasks in the server's unperturbed scenes.
+
+The promoted entries match five of the 30 public tasks. Of the 1,079 training examples, 209 come from inputs that contained an entry during collection. The remaining examples come from successful decisions made without a retrieved entry.
+
+For wine bottles, the base planner selects the appropriate grasp in none of 25 evaluated plans. After training it selects that grasp in all 25 without the entry in context. The end-to-end improvement is smaller. Across 300 episodes, 26 failures become successes while 11 successes become failures, a net gain of 15 completed tasks. Training changes the planner while EVA keeps its geometric perception and motion execution fixed.
+
+\section{Conclusion}
+\label{sec:conclusion}
+
+Federated Evolution separates learning from local experience and updating shared parameters. Clients with API access learn procedures through interaction and paired evaluation. The server exercises these procedures on public tasks and trains one model that clients can use without a skill library. The strongest effect of collaboration in our experiments is broader task coverage. Even procedures that remain specific to one client can contribute to a model used by all. This makes the choice of public tasks a central part of federated training. A useful next step is to select tasks in response to newly received procedures, especially those that the current public pool rarely exercises.
 
 \section*{AI Disclosure Statement}
-
-Authors are \textbf{required} to include an AI Disclosure Statement describing
-any substantive use of generative AI tools, such as large language models
-(LLMs), in the research and in the preparation of the paper. Routine editorial
-assistance (spelling, grammar, formatting) does not need to be disclosed. The
-statement should be in an unnumbered section next to the Acknowledgements and
-the Impact Statement, before the References, and does not count toward the
-page limit. It should be short, typically a few sentences.
-Authors remain fully responsible for the entire content of the paper,
-including any text, code, proofs or figures produced with the help of AI
-tools, and LLMs cannot be listed as authors. Disclosing the use of AI tools
-will not by itself count against a submission.
-
+We used AI coding agents to implement and run experiments and summarize the results. We used ChatGPT to search the literature, draft and revise the manuscript, and write the figure generation code. The remote language models used as components of the experiments are described in \cref{sec:experiments}.
 
 \section*{Impact Statement}
+An organization with limited hardware could contribute procedures for a shared agent and benefit from improvements learned elsewhere. The same mechanism could transfer an unsafe action across deployments. Local validation measures task completion, which can miss side effects. Deployments involving physical actions or sensitive records should check safety constraints separately, restrict the information sent to model services, and review submitted skills for sensitive content.
 
-Authors are \textbf{required} to include a statement of the potential broader
-impact of their work, including its ethical aspects and future societal
-consequences. This statement should be in an unnumbered section at the end of
-the paper (co-located with Acknowledgements and the AI Disclosure Statement -- they
-may appear in any order, but all must be before References), and does not count
-toward the paper page limit. It is not required for position papers. In many cases, where the ethical impacts and expected societal
-implications are those that are well established when advancing the field of
-Machine Learning, substantial discussion is not required, and a simple
-statement such as the following will suffice:
-
-``This paper presents work whose goal is to advance the field of machine
-learning. There are many potential societal consequences of our work, none of
-which we feel must be specifically highlighted here.''
-
-The above statement can be used verbatim in such cases, but we encourage
-authors to think about whether there is content which does warrant further
-discussion, as this statement will be apparent if the paper is later flagged
-for ethics review.
-
-% In the unusual situation where you want a paper to appear in the
-% references without citing it in the main text, use \nocite
-\nocite{langley00}
-
+\clearpage
 \bibliography{example_paper}
 \bibliographystyle{icml2027}
 
-%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
-%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
-% APPENDIX
-%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
-%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
-\newpage
+\clearpage
 \appendix
 \onecolumn
-\section{You \emph{can} have an appendix here.}
+\section{Experimental protocol}
+\label{app:setup}
 
-You can have as much text here as you want. The main body must be at most $8$
-pages long. For the final version, one more page can be added. If you want, you
-can use an appendix like this one.
+\subsection{Task allocation and interaction budgets}
 
-The $\mathtt{\backslash onecolumn}$ command above can be kept in place if you
-prefer a one-column appendix, or can be removed if you prefer a two-column
-appendix.  Apart from this possible change, the style (font size, spacing,
-margins, page numbering, etc.) should be kept the same as the main body.
-%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
-%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+Clients maintain separate exploration and validation splits. Each round takes the next batch of exploration tasks, cycling when a client exhausts the split. The held-out validation tasks remain fixed across rounds. Clients use the same seed for the two arms of each comparison. The server checks the identifier of every training task against the public pool. The splits share task types but no task instances.
+
+\begin{table}[h]
+\caption{\textbf{Text benchmark configurations.} The exploration and local validation budgets are per client per round. Peer validation is per incoming revision per peer. Episode ranges are measured across runs and rounds.}
+\label{tab:config}
+\centering
+\small
+\begin{tabular*}{\textwidth}{@{\extracolsep{\fill}}lrrrr@{}}
+\toprule
+Setting & ALFWorld & WebShop & AppWorld & ScienceWorld \\
+\midrule
+Clients & 6 & 3 & 3 & 7 \\
+Client partition & Task type & Product category & App & Topic \\
+Public pool size & 480 & 190 & 75 & 501 \\
+Communication rounds & 3 & 5 & 3 & 3 \\
+\midrule
+Exploration tasks & 40 & 40 & 9--24 & 40 \\
+Maximum proposals & 2 & 2 & 2 & 1 \\
+Local validation budget & 40 & 40 & 12 & 40 \\
+Peer validation budget & 20 & 20 & 12 & 10 \\
+Local margin $\lambda$ & 2 & 2 & 1 & 2 \\
+Aggregate peer margin $\gamma$ & 2 & 2 & 1 & 2 \\
+Maximum mean decline $\epsilon$ & 0.15 & 0.15 & 0.15 & 0.15 \\
+\midrule
+Client episodes per round, total & 1,060--1,560 & 444--564 & 111--159 & 842--1,082 \\
+Public episodes per active round & 480 & 190 & 42--75 & 501 \\
+Steps per episode & 50 & 15 & 30 & 100 \\
+Temperature & 0.4 & 0.4 & 0 & 0.4 \\
+Maximum new tokens per step & 512 & 512 & 700 & 512 \\
+Training sequence length & 4,096 & 4,096 & 6,400 & 4,096 \\
+\bottomrule
+\end{tabular*}
+\end{table}
+
+\paragraph{Interaction policies.}
+ALFWorld clients inspect an object under light, place an object, clean it, cool it, heat it, or place two objects. WebShop clients optimize a continuous reward for selecting products, while evaluation reports complete success. ScienceWorld uses the benchmark action inventory. These three agents keep the two most recent interaction steps in the prompt. AppWorld uses its official execution environment and greedy decoding. Each app exposes its available private exploration tasks every round. In AppWorld seed 2, round one has no accepted skills and no public collection. We use evaluation seed $9000+s$ for run seed $s$ on the text benchmarks.
+
+\paragraph{Proposal generation and routing.}
+The writer uses the SkillRL memory and skill generation prompts with text input, medium reasoning effort, and tools disabled. The resulting library has a general section and sections indexed by task type. During collection the server routes a public task to the corresponding section. For Prompt, a test task of a represented type receives its client's final library. ALFWorld uses the task type to route instances in both test splits. For WebShop and AppWorld, tasks outside the represented client types use the union of general skills. The deployed policy uses the benchmark prompt without skill retrieval.
+
+\subsection{Training and serving}
+
+We use the same Qwen3.5-4B snapshot (\texttt{851bf6e806efd8d0a36b00ddf55e13ccb7b8cd0a}) on all five benchmarks. The inference service uses vLLM 0.35.0 with runtime adapter loading. Training uses PEFT 0.22.0, Transformers 5.25.1, and PyTorch 2.14.0. The writer model identifier is \texttt{claude-opus-5-5}.
+
+LoRA targets all attention projections, including linear attention, plus the gate, up, and down projections. We use rank 16, scaling parameter 32, and dropout 0.05. AdamW uses learning rate $10^{-4}$ and zero weight decay. Batches contain up to 6,000 tokens with two steps of gradient accumulation. We train for three epochs from the base weights in every round. The AppWorld training unit is a conversation. The other three text agents train on individual decisions.
+
+\clearpage
+\begin{table}[t]
+\caption{\textbf{Server training examples per round.} Ranges give the minimum and maximum across seeds. We show the first and last rounds of each run. Each adapter starts from the base weights.}
+\label{tab:examplecount}
+\centering
+\small
+\begin{tabular*}{.92\textwidth}{@{\extracolsep{\fill}}llrr@{}}
+\toprule
+Benchmark & Training unit & First round & Last round \\
+\midrule
+ALFWorld & Decision & 4,000 & 4,000 \\
+WebShop & Decision & 200--293 & 1,038--1,241 \\
+AppWorld & Conversation & 0--84 & 147--299 \\
+ScienceWorld & Decision & 2,171 & 4,000 \\
+\bottomrule
+\end{tabular*}
+\end{table}
+
+\Cref{tab:examplecount} shows how the cumulative archive translates into individual training examples. For ALFWorld the training cap binds in every round. For ScienceWorld it first binds in round two. The cap on trajectories per task is applied before the cap on model inputs.
+
+\subsection{Robot manipulation}
+\label{app:robot}
+
+\paragraph{Agent and environments.}
+We use the pick-and-place agent from EVA (\texttt{qwen35-9b-support}, revision \texttt{715387c}) with its tier-2 configuration and the same Qwen3.5-4B model as in the text experiments. The model processes visual inputs at temperature zero. EVA uses simulator depth and geometric perception. We run LIBERO revision \texttt{8f1084e} with the LIBERO-PRO position and task perturbations. Each of the object, goal, and spatial suites contributes one client for each perturbation. Each client has ten instructions, each with multiple initial states. Base succeeds on 56.0\% of the position perturbations and 58.0\% of the task perturbations.
+
+\begin{table}[h]
+\caption{\textbf{Initial-state allocation for each robot client.} The client uses the same task instructions across stages and distinct initial states. The public environments use the original, unperturbed tasks.}
+\label{tab:robotallocation}
+\centering
+\small
+\begin{tabular*}{.96\textwidth}{@{\extracolsep{\fill}}llrl@{}}
+\toprule
+Stage & State IDs & States per instruction & Use \\
+\midrule
+Search & 20--39 & 20 & Identify failures and try alternative plans \\
+Validation & 5--19 & 15 & Evaluate local and incoming entries \\
+Test & 0--4 & 5 & Evaluate the final policies \\
+Unused & 40--49 & 10 & Held outside the experiment \\
+\bottomrule
+\end{tabular*}
+\end{table}
+
+\paragraph{Search and writing.}
+For instructions with at least three failures, clients take the first three failed initial states and retry with one change per attempt. The available changes modify grasp mode, placement mode, or object choice. Search uses the task success signal and spends 707 episodes across 40 of the 60 instructions. Ten text-only writer calls produce EVA entries with a title, an applicability condition, and procedural details. The retrieval key is the object phrase identified during search. An instruction that matches no key has the same prompt as Base.
+
+\paragraph{Accepting entries.}
+The author evaluates each entry on the 15 validation states for the target instruction. An entry must add at least two successes relative to the original attempts. Each peer that can retrieve the entry tests it in isolation on its validation states. The robot protocol requires a strictly positive net margin and a nonnegative margin at each eligible peer. The resulting sequence is eight discoveries, six locally retained entries, five promoted entries, and four entries used in public scenes.
+
+\paragraph{Public training and evaluation.}
+The public pool consists of 30 unperturbed tasks with 40 initial states each. The server repeats the five tasks that match a promoted entry with the entry in context. It selects up to 20 successful episodes per task and constructs 1,079 training examples. Of these, 209 had entry text removed from the input. The server trains a fresh rank-16 adapter with scaling parameter 32 for three epochs at learning rate $10^{-4}$. Evaluation covers $6\times10\times5=300$ episodes. The counts for Base, Prompt, and FedEvo are 171, 194, and 186 successes.
+
+\clearpage
+\section{Additional results}
+\label{app:results}
+
+\subsection{Individual runs and paired comparisons}
+
+\begin{table}[h]
+\caption{\textbf{Test success (\%) by seed and communication round.} Base and Prompt use the original weights. The numbered columns evaluate the updated model with no skills. The last three columns count proposed, installed, and promoted revisions over the complete run. A dash indicates a round beyond the scheduled horizon.}
+\label{tab:allseeds}
+\centering
+\small
+\begin{tabular*}{\textwidth}{@{\extracolsep{\fill}}lrrrrrrrrrrr@{}}
+\toprule
+& & \multicolumn{2}{c}{Original} & \multicolumn{5}{c}{FedEvo round} & \multicolumn{3}{c}{Revisions} \\
+\cmidrule(lr){3-4}\cmidrule(lr){5-9}\cmidrule(lr){10-12}
+Benchmark & Seed & Base & Prompt & 1 & 2 & 3 & 4 & 5 & Proposed & Installed & Promoted \\
+\midrule
+ALFWorld & 0 & 32.5 & 71.5 & 76.3 & 78.8 & 74.8 & -- & -- & 36 & 9 & 0 \\
+& 1 & 32.8 & 70.1 & 65.7 & 71.9 & 80.7 & -- & -- & 36 & 13 & 0 \\
+& 2 & 30.3 & 67.5 & 76.3 & 75.5 & 81.4 & -- & -- & 36 & 11 & 3 \\
+\midrule
+WebShop & 0 & 6.8 & 21.0 & 25.4 & 32.6 & 39.2 & 40.4 & 42.2 & 30 & 1 & 1 \\
+& 1 & 6.6 & 24.2 & 30.2 & 32.6 & 41.0 & 43.4 & 41.2 & 30 & 10 & 2 \\
+& 2 & 7.4 & 29.8 & 35.2 & 45.2 & 50.8 & 52.0 & 52.8 & 30 & 3 & 1 \\
+\midrule
+AppWorld & 0 & 26.8 & 33.9 & 41.7 & 42.9 & 48.2 & -- & -- & 14 & 3 & 2 \\
+& 1 & 28.6 & 28.6 & 32.1 & 35.7 & 28.6 & -- & -- & 13 & 4 & 0 \\
+& 2 & 23.8 & 25.0 & 23.8 & 33.3 & 43.5 & -- & -- & 14 & 4 & 0 \\
+\midrule
+ScienceWorld & 0 & 30.6 & 49.8 & 45.4 & 47.6 & 48.3 & -- & -- & 21 & 9 & 3 \\
+\bottomrule
+\end{tabular*}
+\end{table}
+
+The number of successful edits and the number of successful public tasks capture different aspects of learning. WebShop seed 0 installs a single revision across five rounds. Its success rate grows from 25.4\% to 42.2\% after round one. The server can generate additional examples from the same guidance as the policy changes. ALFWorld seed 0 shows a different pattern. Performance peaks in round two and then falls by four points, even as the mean across seeds rises.
+
+\begin{table}[h]
+\caption{\textbf{Paired outcomes at the final round.} Each entry is the number of tasks solved only by FedEvo (W) or only by the comparator (L). The first four rows sum counts over three seeds on the same tasks. Fresh denotes the separate 300-instance ALFWorld evaluation. The number of paired comparisons equals the number of tasks times the number of seeds.}
+\label{tab:pairs}
+\centering
+\small
+\begin{tabular*}{.91\textwidth}{@{\extracolsep{\fill}}lrrrrrr@{}}
+\toprule
+& & & \multicolumn{2}{c}{vs.\ Base} & \multicolumn{2}{c}{vs.\ Prompt}\\
+\cmidrule(lr){4-5}\cmidrule(lr){6-7}
+Benchmark & Tasks & Seeds & W & L & W & L \\
+\midrule
+ALFWorld & 274 & 3 & 409 & 22 & 125 & 49 \\
+ALFWorld (fresh) & 300 & 3 & 503 & 11 & 124 & 63 \\
+WebShop & 500 & 3 & 590 & 13 & 359 & 53 \\
+AppWorld & 168 & 3 & 114 & 45 & 99 & 44 \\
+ScienceWorld & 271 & 1 & 69 & 21 & 34 & 38 \\
+\bottomrule
+\end{tabular*}
+\end{table}
+
+\paragraph{Paired evaluation.}
+We report across-seed variation in \cref{tab:main} and descriptive counts in \cref{tab:pairs}. For example, in ScienceWorld the four-task gap between prompting and training comprises 34 gains and 38 losses. On fresh ALFWorld instances, the success rates of Base, Prompt, and FedEvo are respectively 26.7/70.7/78.7 for seed 0, 27.0/75.3/80.0 for seed 1, and 23.3/74.7/82.3 for seed 2.
+
+For the single-run comparisons against Server only in \cref{tab:server}, we compute a two-sided exact McNemar test for each benchmark. Given $w$ wins and $\ell$ losses, the probability is $\min\{1,2\Pr[X\leq\min(w,\ell)]\}$ with $X\sim\mathrm{Binomial}(w+\ell,1/2)$. In table order the unadjusted values are $6.74\times10^{-29}$, $3.98\times10^{-20}$, $0.0078$, $0.0088$, and $0.00018$. These tests compare paired episode outcomes for the two fitted models at seed 0. For the best individual ALFWorld source, the federated model wins 66 tasks and loses 19 in the first round.
+
+\paragraph{Reading the one-source comparisons.}
+The server uses the same public pool for every source in a partition. Each source model is evaluated on all tasks. Under IID allocation the three source scores are 74.1, 67.9, and 44.9. Under the Dirichlet split they are 56.2, 56.6, and 40.9. The change in the gap to the source mean is driven by the lower individual scores under the Dirichlet split. The best IID source exceeds the federated model by 4.8 points. The best Dirichlet source falls 12.7 points below it.
+
+\clearpage
+\subsection{Performance by task type and source}
+\label{app:types}
+
+\begin{table}[h]
+\caption{\textbf{Test success (\%) by task group for seed 0.} The two rightmost columns use the trained policy after the first and last rounds. The final round is round five for WebShop and round three for the other benchmarks.}
+\label{tab:bytype}
+\centering
+\small
+\renewcommand{\arraystretch}{1.08}
+\begin{tabular*}{.94\textwidth}{@{\extracolsep{\fill}}llrrrr@{}}
+\toprule
+Benchmark & Group & Base & Prompt & First & Last \\
+\midrule
+ALFWorld & Look & 32.3 & 87.1 & 87.1 & 77.4 \\
+& Pick & 72.9 & 83.1 & 83.1 & 81.4 \\
+& Clean & 22.4 & 69.0 & 84.5 & 70.7 \\
+& Cool & 15.2 & 65.2 & 76.1 & 80.4 \\
+& Heat & 5.1 & 66.7 & 56.4 & 76.9 \\
+& Two objects & 34.1 & 58.5 & 65.9 & 61.0 \\
+\midrule
+WebShop & Beauty & 7 & 19 & 26 & 44 \\
+& Fashion & 6 & 37 & 44 & 47 \\
+& Garden & 4 & 19 & 20 & 48 \\
+& Electronics & 13 & 25 & 26 & 52 \\
+& Grocery & 4 & 5 & 11 & 20 \\
+\midrule
+ScienceWorld & Classification & 52.5 & 90.0 & 85.0 & 87.5 \\
+& Electricity & 10.0 & 30.0 & 26.7 & 43.3 \\
+& Forces & 50.0 & 43.3 & 40.0 & 30.0 \\
+& Life & 38.5 & 56.4 & 59.0 & 53.8 \\
+& Matter and chemistry & 1.6 & 19.4 & 21.0 & 22.6 \\
+& Measurement & 16.7 & 40.0 & 36.7 & 40.0 \\
+& Plants & 57.5 & 77.5 & 55.0 & 67.5 \\
+\bottomrule
+\end{tabular*}
+\end{table}
+
+\paragraph{Changes within a run.}
+In ALFWorld seed 0, heating improves by 20.5 points from round one to round three while cleaning drops by 13.8 points. WebShop improves in all five categories over the same run's full training horizon. The five categories include two that have no dedicated client. In ScienceWorld, the largest first-to-last improvements are on electricity and plants. The shared model's average can mask substantial movement in either direction on individual tasks.
+
+\paragraph{Specialist routing calculation.}
+The ALFWorld columns in \cref{fig:coverage} contain 31, 59, 58, 46, 39, and 41 test instances in order. The matching specialists solve 27, 45, 50, 34, 23, and 21 tasks. Their sum gives 200 successes using the type of each test task to choose the source model. The six rows contain 102, 100, 162, 139, 152, and 110 successes on the full set. Removing the matching cases leaves $765-200=565$ successes outside the source's type. The shared model solves 27, 49, 49, 35, 22, and 27 tasks. These are weighted counts from the existing runs, so the comparison requires no additional model selection or training.
+
+\begin{table}[h]
+\caption{\textbf{One-source models on ScienceWorld.} Columns identify the five clients that installed skills in round one. Each model is evaluated on all 271 tasks. The last column gives the shared model in the same round (seed 0).}
+\label{tab:science}
+\centering
+\small
+\begin{tabular*}{.97\textwidth}{@{\extracolsep{\fill}}lrrrrrr@{}}
+\toprule
+& Classification & Electricity & Life & Matter and chemistry & Measurement & FedEvo \\
+\midrule
+Success (\%) & 38.0 & 40.6 & 34.3 & 29.9 & 37.3 & \textbf{45.4} \\
+\bottomrule
+\end{tabular*}
+\end{table}
+
+\paragraph{Individual expertise.}
+The source with the highest overall success need not be the strongest on every task. On ScienceWorld the electricity source achieves the highest overall score among individual clients. On classification tasks, however, it solves 47.5\% compared with 85.0\% for the classification client. On electricity tasks, the matter and chemistry client reaches 50.0\%, ahead of the electricity client's 26.7\%. The overlap between sources varies across topics.
 
 \end{document}
-
-% This document was modified from the file originally made available by
-% Pat Langley and Andrea Danyluk for ICML-2K. This version was created
-% by Iain Murray in 2018, and modified by Alexandre Bouchard in
-% 2019 and 2021 and by Csaba Szepesvari, Gang Niu and Sivan Sabato in 2022.
-% Modified again in 2023 and 2024 by Sivan Sabato and Jonathan Scarlett.
-% Previous contributors include Dan Roy, Lise Getoor and Tobias
-% Scheffer, which was slightly modified from the 2010 version by
-% Thorsten Joachims & Johannes Fuernkranz, slightly modified from the
-% 2009 version by Kiri Wagstaff and Sam Roweis's 2008 version, which is
-% slightly modified from Prasad Tadepalli's 2007 version which is a
-% lightly changed version of the previous year's version by Andrew
-% Moore, which was in turn edited from those of Kristian Kersting and
-% Codrina Lauth. Alex Smola contributed to the algorithmic style files.
