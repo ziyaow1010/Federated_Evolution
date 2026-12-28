@@ -175,24 +175,32 @@ The first condition tests aggregate utility. The second bounds the largest measu
 For a public task of type $c$, the server retrieves the corresponding source section together with its eligible general skills. We denote the resulting text by $s_r(x)$. Skills from different sources can therefore guide different public tasks in the same round. This property matters when types have little overlap. Even with zero promotions, the server can train a shared model from all locally accepted sections. Cross-client validation controls how widely a skill is used during collection. Parameter sharing across tasks occurs in the server update.
 
 \begin{table*}[t]
-\caption{\textbf{Task success (\%) at deployment.} Prompt uses the final skill libraries with the original model. FedEvo uses the final scheduled model with no skill text. Gains are percentage points over Base. We report means and sample standard deviations over three seeds for the first three benchmarks. ScienceWorld and LIBERO-PRO use one seed. Bold marks the best value in each row.}
+\caption{\textbf{Task success (\%) under the FedEvo evaluation protocol.} Panel A compares training methods from identical starting weights on the same public pool (round one, seed 0). The last row counts paired wins and losses against server self-training. Panel B evaluates the final scheduled round. Entries with $\pm$ give means and sample standard deviations over three seeds. The other two benchmarks use one seed. Only Prompt supplies skills at test time.}
 \label{tab:main}
 \centering
 \small
-\renewcommand{\arraystretch}{1.12}
-\begin{tabular*}{\textwidth}{@{\extracolsep{\fill}}lcrrcccr@{}}
+\renewcommand{\arraystretch}{1.07}
+\begin{tabular*}{\textwidth}{@{\extracolsep{\fill}}lccccc@{}}
 \toprule
-& & & & \multicolumn{2}{c}{Original model} & Updated model & \\
-\cmidrule(lr){5-6}\cmidrule(lr){7-7}
-Benchmark & Clients & Test & Rounds & Base & Prompt & FedEvo & Gain \\
+Method & ALFWorld & WebShop & AppWorld & ScienceWorld & LIBERO-PRO \\
+Clients / test episodes & 6 / 274 & 3 / 500 & 3 / 168 & 7 / 271 & 6 / 300 \\
 \midrule
-ALFWorld & 6 & 274 & 3 & \score{31.9}{1.4} & \score{69.7}{2.0} & \best{79.0}{3.6} & $+47.1$ \\
-WebShop & 3 & 500 & 5 & \score{6.9}{0.4} & \score{25.0}{4.5} & \best{45.4}{6.4} & $+38.5$ \\
-AppWorld & 3 & 168 & 3 & \score{26.4}{2.4} & \score{29.2}{4.5} & \best{40.1}{10.2} & $+13.7$ \\
-ScienceWorld & 7 & 271 & 3 & 30.6 & \textbf{49.8} & 48.3 & $+17.7$ \\
-LIBERO-PRO & 6 & 300 & 1 & 57.0 & \textbf{64.7} & 62.0 & $+5.0$ \\
+\multicolumn{6}{@{}l}{\textit{A. First round with a fixed public task pool}}\\
+Base & 32.5 & 6.8 & 26.8 & 30.6 & 57.0 \\
+Server self-training & 31.8 & 9.2 & 29.8 & 36.2 & 55.3 \\
+One source$^\dagger$ & 46.5 & 21.4 & 31.5 & 36.0 & --- \\
+FedEvo & \textbf{76.3} & \textbf{25.4} & \textbf{41.7} & \textbf{45.4} & \textbf{62.0} \\
+Wins / losses & 131 / 9 & 86 / 5 & 36 / 16 & 55 / 30 & 24 / 4 \\
+\midrule
+\multicolumn{6}{@{}l}{\textit{B. Final deployment after 3, 5, 3, 3, and 1 rounds, respectively}}\\
+Base & \score{31.9}{1.4} & \score{6.9}{0.4} & \score{26.4}{2.4} & 30.6 & 57.0 \\
+Prompt (final skills) & \score{69.7}{2.0} & \score{25.0}{4.5} & \score{29.2}{4.5} & \textbf{49.8} & \textbf{64.7} \\
+FedEvo & \best{79.0}{3.6} & \best{45.4}{6.4} & \best{40.1}{10.2} & 48.3 & 62.0 \\
+Gain over Base (points) & $+47.1$ & $+38.5$ & $+13.7$ & $+17.7$ & $+5.0$ \\
 \bottomrule
 \end{tabular*}
+\par\smallskip
+\parbox{\textwidth}{\footnotesize $^\dagger$One source averages six separate runs on ALFWorld and five on ScienceWorld. WebShop and AppWorld use the fashion and utilities clients, respectively. The robot experiment has no one-source run.}
 \end{table*}
 
 \subsection{Server-side parametric learning}
@@ -226,7 +234,7 @@ The federated update channel carries skill text and validation statistics. The s
 \section{Experiments}
 \label{sec:experiments}
 
-We measure the performance of the updated API without skills, the contribution of client guidance to server training, and the value of collaboration under different partitions of the same task population.
+We study how client guidance changes the training data and how much of the benefit persists at deployment.
 
 \subsection{Experimental setup}
 \label{sec:setup}
@@ -238,16 +246,49 @@ We simulate clients by partitioning environments along dimensions that change th
 All five benchmarks use Qwen3.5-4B \citep{qwen} as the shared API model. We enable vision for the EVA manipulation agent \citep{eva}. Clients query Claude Opus 5.5 \citep{claude} to write skill proposals from experience. The shared policy generates the actions for server training. We use the interaction templates of \texttt{verl-agent} \citep{gigpo} for ALFWorld and WebShop and adapt the action space for ScienceWorld. The server fits rank-16 LoRA adapters for three epochs at a learning rate of $10^{-4}$, following the adapter settings of \citet{cgsi}.
 
 \paragraph{Evaluation.}
-We run each test instance once per seed. The success rate weights task types by their share of the test set. We report the last scheduled round. \emph{Base} uses the original model with its ordinary task prompt. \emph{Prompt} gives the same model the applicable skills from the final libraries. \emph{FedEvo} runs the updated model without skills. For ALFWorld we combine the official seen and unseen test splits. AppWorld uses \texttt{test\_normal}. We evaluate ScienceWorld on the easy preset. All comparisons within a seed use the same test tasks and evaluation seed.
+We evaluate each instance once per seed and report the fraction of successful episodes. ALFWorld combines the official seen and unseen splits. AppWorld uses \texttt{test\_normal} and ScienceWorld uses the easy preset. Methods within each seed share test tasks and evaluation seeds.
 
-\paragraph{Training controls.}
-In \emph{Server only}, the server collects successes from the same public pool without client skills and fits the same type of adapter. In \emph{One source}, it uses skills from just one client. Each source gets its own server training run and evaluation on the entire test set. We compare these controls to the first round of \method{} so that all methods start collection with the same base weights. We report the mean across sources and the best individual score in hindsight. The source, partition, and peer validation comparisons use seed 0.
+\paragraph{Baselines.}
+\emph{Base} runs the original API model with the ordinary task prompt. \emph{Server self-training} collects successful trajectories without client skills and fits a LoRA adapter on them. \emph{One source} gives the server the skills of a single client and evaluates the resulting model on the full test population. We train both baselines on the same public tasks as FedEvo and compare their first round from identical initial weights. We also vary the client partition at seed~0.
+
+\emph{Prompt} tests how far the original model can go with access to the final FedEvo libraries. It uses the same task routing as skill-guided collection. We compare it with the final scheduled FedEvo model using the ordinary prompt. \Cref{app:setup} specifies the routing for test tasks outside the client partition.
 
 \subsection{Performance without a skill library}
 
-\Cref{tab:main} shows that the updated model improves over Base on all five benchmarks. On ALFWorld, supplying the final skills in context raises success from 31.9\% to 69.7\%. Training with the guided trajectories raises success further to 79.0\% with the original inference interface. WebShop shows the largest separation between prompting and training. The trained model solves 45.4\% of goals compared with 25.0\% for Prompt. On both benchmarks, this ordering holds for each of the three seeds.
+\Cref{tab:main}, panel B, shows that the updated model improves over Base on all five benchmarks. On ALFWorld, supplying the final skills in context raises success from 31.9\% to 69.7\%. Training with the guided trajectories raises success further to 79.0\% with the original inference interface. WebShop shows the largest separation between prompting and training. The trained model solves 45.4\% of goals compared with 25.0\% for Prompt. On both benchmarks, this ordering holds for each of the three seeds.
 
-The effects differ across environments. In AppWorld, two seeds gain 14.3 and 18.5 points over Prompt, while the third ties it at 28.6\%. In that run, the utilities client installs no revision across three rounds. On ScienceWorld and LIBERO-PRO, the trained model recovers most of the improvement provided by prompting, finishing 1.5 and 2.7 points below Prompt, respectively. The corresponding gains over Base are 17.7 and 5.0 points through the ordinary API.
+The effects differ across environments. In AppWorld, two seeds gain 14.3 and 18.5 points over Prompt, while the third ties it at 28.6\%. In that run, the utilities client installs no revision across three rounds. On ScienceWorld and LIBERO-PRO, the trained model recovers most of the improvement provided by prompting, finishing 1.5 and 2.7 points below Prompt, respectively.
+
+\begin{table}[t]
+\caption{\textbf{Previously reported success (\%).} Each block follows its source's model, training budget, and evaluation protocol. The first compares reinforcement learning methods. The second evaluates rank-16 LoRA with skills removed at inference.}
+\label{tab:prior}
+\centering
+\small
+\begin{tabular*}{\columnwidth}{@{\extracolsep{\fill}}lrr@{}}
+\toprule
+Method & ALFWorld & WebShop \\
+\midrule
+\multicolumn{3}{@{}l}{\textit{Qwen2.5-1.5B-Instruct} \citep[Table~2]{semfed}}\\
+Local GRPO & 36.5 & 52.6 \\
+Centralized & 51.6 & 57.8 \\
+FedAvg & 60.7 & 59.6 \\
+FedProx & 62.0 & 60.4 \\
+FedAgent & 64.1 & 61.7 \\
+SemFed & 67.3 & 64.8 \\
+\midrule
+\multicolumn{3}{@{}l}{\textit{Qwen3.5-4B} \citep[Table~2]{cgsi}}\\
+Base & 39.4 & 6.8 \\
+SFT (skill kept) & 51.8 & 11.0 \\
+SFT (skill dropped) & 80.3 & 36.6 \\
+VLM Audit (Rewrite) & 81.8 & 39.8 \\
+CGSI (Rewrite) & 76.3 & 37.4 \\
+CGSI (Mask) & 79.9 & 38.6 \\
+\bottomrule
+\end{tabular*}
+\end{table}
+
+\paragraph{Comparison with prior work.}
+\Cref{tab:prior} separates two training settings. \citet{semfed} sample two of 100 clients per round for 70 rounds and train policies locally. \citet{cgsi} use the same backbone and test set sizes as our study, with demonstrations collected on 1,920 tasks per benchmark. Their skill-dropped SFT is closest to our server update. The original model already differs on ALFWorld (39.4\% versus 31.9\%), so we measure the effect of client guidance within the paired runs of \cref{tab:main}.
 
 \begin{table}[t]
 \caption{\textbf{Fresh ALFWorld instances.} After fixing the protocol, we evaluated all three final models and libraries on 50 new tasks of each type. Entries are mean success rates (\%).}
@@ -283,36 +324,17 @@ We reserved a separate set of 300 ALFWorld tasks outside the original partitions
 \label{fig:public}
 \end{figure}
 
-\begin{table}[t]
-\caption{\textbf{Effect of client guidance on test success (\%).} Both training runs use the same public pool and start from Base. The last column gives paired wins and losses for FedEvo against Server only. Round one, seed 0.}
-\label{tab:server}
-\centering
-\small
-\begin{tabular*}{\columnwidth}{@{\extracolsep{\fill}}lrrrr@{}}
-\toprule
-& & Server & & Paired \\
-Benchmark & Base & only & FedEvo & W/L \\
-\midrule
-ALFWorld & 32.5 & 31.8 & \textbf{76.3} & 131/9 \\
-WebShop & 6.8 & 9.2 & \textbf{25.4} & 86/5 \\
-AppWorld & 26.8 & 29.8 & \textbf{41.7} & 36/16 \\
-ScienceWorld & 30.6 & 36.2 & \textbf{45.4} & 55/30 \\
-LIBERO-PRO & 57.0 & 55.3 & \textbf{62.0} & 24/4 \\
-\bottomrule
-\end{tabular*}
-\end{table}
-
 \paragraph{Public supervision.}
-A server can already attempt every public task before receiving a client update. The limiting quantity is the number of distinct tasks on which those attempts produce a successful demonstration. \Cref{fig:public} shows that client skills increase this quantity on all four text benchmarks. ALFWorld yields 347 solved tasks with skills and 134 without them. Even if every unguided success is also a guided success, at least 213 of the 347 guided solutions cover tasks for which the unguided run supplies no demonstration. The corresponding lower bound on WebShop is 24 out of 34. The client contribution changes which tasks enter the training set.
+\Cref{fig:public} shows how skills change which tasks supply training data. On ALFWorld, guided collection solves 347 public tasks and unguided collection solves 134. Even with maximal overlap, at least 213 of the 347 guided successes yield supervision on otherwise unsolved tasks. On WebShop the corresponding lower bound is 24 of 34.
 
 \paragraph{Downstream performance.}
-These differences persist after the server removes the guidance from training inputs. In \cref{tab:server}, unguided self-training changes ALFWorld success from 32.5\% to 31.8\%. Training on guided public interactions reaches 76.3\%. In a paired comparison, 131 tasks switch from failure to success and nine switch in the opposite direction. On ScienceWorld, unguided self-training already adds 5.6 points over Base, and client skills add another 9.2 points. The table measures the combined effect of changes in the number, identity, and quality of successful demonstrations.
+On ALFWorld, FedEvo solves 131 tasks missed by server self-training and loses nine (\cref{tab:main}, panel A). On ScienceWorld, self-training adds 5.6 points over Base, and client skills add another 9.2 points.
 
 \subsection{What federation adds across clients}
 \label{sec:hetero}
 
 \paragraph{Source coverage.}
-The six one-source runs in \cref{fig:coverage} average 46.5\% on ALFWorld. The best source, cleaning, reaches 59.1\%. The federated model reaches 76.3\% with the same public pool. Some sources transfer well to particular tasks. For example, the cleaning source solves 63.4\% of the two-object tasks, exceeding the two-object source itself. No individual source achieves this coverage across all six types.
+On ALFWorld, the six one-source models average 46.5\%, and the best reaches 59.1\% (\cref{fig:coverage}). This source, cleaning, even outperforms the two-object specialist on two-object tasks. The shared model reaches 76.3\% on the same test set. Against the best individual source it gains 66 successes and loses 19.
 
 We can separate improvements on a source's own type from improvements on the other five. Let $n_c$ denote the number of test tasks of type $c$, and let $a_{ic}$ and $f_c$ be the success fractions of source $i$ and the federated model on that type. For $N=\sum_c n_c$ and $K$ sources, the gain over the mean source is
 \begin{equation}
@@ -330,11 +352,18 @@ The first term uses the outlined cells in \cref{fig:coverage}. Routing each task
 \label{fig:part}
 \end{figure}
 
+\begin{figure*}[t]
+\centering
+\includegraphics[width=\textwidth]{figures/rounds.pdf}
+\caption{\textbf{Success over communication rounds.} Round zero is the original policy. The solid line evaluates each updated policy without skills. The horizontal line is the original policy with the final skill library. Shading gives one sample standard deviation across three seeds. ScienceWorld uses one seed.}
+\label{fig:rounds}
+\end{figure*}
+
 \paragraph{Changing the partition.}
-\Cref{fig:part} varies the distribution of expertise. Holding the client count at three, switching from IID allocation to a Dirichlet split with concentration 0.5 reduces the one-source average from 62.3\% to 51.2\%. The federated model stays at 69.3\%. With four clients defined by room, the distinction is most visible in kitchens. The three non-kitchen sources solve 22.8\% to 31.7\% of kitchen tasks. The kitchen source reaches 62.1\%, and the shared model reaches 67.6\%. With six disjoint task types the gain over the mean source reaches 29.8 points.
+With three clients, switching from IID to a Dirichlet split reduces mean one-source success from 62.3\% to 51.2\% while FedEvo stays at 69.3\% (\cref{fig:part}). With four room clients, non-kitchen sources solve 22.8--31.7\% of kitchen tasks. The kitchen source reaches 62.1\% and FedEvo reaches 67.6\%. The best individual source leads FedEvo by 4.8 points under IID allocation and trails by 12.7 under the Dirichlet split.
 
 \paragraph{Specialization beyond households.}
-In ScienceWorld, five of seven clients install a revision in round one. Their individual models average 36.0\% success, with the best at 40.6\%. The shared model reaches 45.4\%. The classification source alone solves 85.0\% of classification tasks, a rate the shared model matches. Transfer can also have a cost. On forces, success decreases from 50.0\% for Base to 40.0\% after one round and 30.0\% after three. This distinction between population and topic performance motivates measuring both when deciding which update to deploy.
+In WebShop, fashion supplies the only accepted revision in round one. Both the single-source and federated runs thus draw on one author. In ScienceWorld, five of seven clients install a revision in round one. Their individual models average 36.0\% success, with the best at 40.6\%. The shared model reaches 45.4\%. The classification source alone solves 85.0\% of classification tasks, a rate the shared model matches. Transfer can also have a cost. On forces, success decreases from 50.0\% for Base to 40.0\% after one round and 30.0\% after three.
 
 \begin{table}[t]
 \caption{\textbf{Scope of accepted revisions.} Counts sum over rounds and seeds. Each promoted revision is also included in the installed count. The last column is the share of installed revisions that retain their original scope.}
@@ -356,31 +385,24 @@ ScienceWorld & 21 & 9 & 3 & 66.7\% \\
 \paragraph{Sharing a skill versus sharing its effect.}
 \Cref{tab:scope} traces how far a proposal travels. At least two thirds of the installed revisions on every text benchmark retain their original scope. Across three ALFWorld runs, clients install 33 of 108 proposed revisions. Only three qualify as general skills, all in seed 2. Seeds 0 and 1 therefore reach 74.8\% and 80.7\% without a single cross-client promotion. A task-specific revision enters the corresponding public rollouts and contributes to the same parameter update as the other sections. A client can acquire the resulting behavior through the API even if its own library never contains the source text.
 
-When clients have overlapping tasks, we also compare the promotion rule to sharing without the peer check. On the room and Dirichlet splits, checking raises success from 70.4\% to 73.7\% and from 65.3\% to 69.3\%. On the IID split, unrestricted sharing performs better, 71.9\% versus 69.3\%. The largest measured benefit of peer checks occurs on the Dirichlet split, where the same task types occur at different frequencies across clients.
-
-\begin{figure*}[t]
-\centering
-\includegraphics[width=\textwidth]{figures/rounds.pdf}
-\caption{\textbf{Success over communication rounds.} Round zero is the original policy. The solid line evaluates each updated policy without skills. The horizontal line is the original policy with the final skill library. Shading gives one sample standard deviation across three seeds. ScienceWorld uses one seed.}
-\label{fig:rounds}
-\end{figure*}
+Peer validation improves on unrestricted sharing by 3.3 points for room clients and 4.0 for Dirichlet clients. With IID clients, unrestricted sharing leads by 2.6 points (\cref{tab:partitionbaselines}).
 
 \subsection{Learning across rounds}
 \label{sec:rounds}
 
-\Cref{fig:rounds} tracks the model behind the API. ALFWorld improves most in the first round, from 31.9\% to nearly 73\%. Two more rounds bring the mean to 79.0\%. WebShop continues to improve through round four, rising from 30.3\% in the first round to 45.3\%, followed by a 0.1 point gain in the fifth. On ScienceWorld, the number of solved public tasks rises from 256 to 356 to 380 out of 501, while test success rises from 45.4\% to 48.3\%. Success on additional public tasks translates into progressively smaller test gains in this setting.
+ALFWorld gains most in round one, rising from 31.9\% to 72.8\%, then reaching 79.0\% after two further rounds (\cref{fig:rounds}). WebShop improves from 30.3\% in round one to 45.3\% in round four and 45.4\% in round five. ScienceWorld solves 256, 356, and 380 public tasks in successive rounds, while test success rises from 45.4\% to 48.3\%.
 
-The dynamics vary by seed. In AppWorld seed 2, no proposal passes in round one. The API stays at 23.8\%, then improves to 33.3\% and 43.5\% in subsequent rounds. In seed 1, the second round reaches 35.7\% and the last falls to 28.6\%. Validation sets on AppWorld contain at most 12 tasks. A single extra success can qualify a revision for installation on this benchmark. \Cref{app:results} reports scores for every seed and round.
+In AppWorld seed 2, no proposal passes in round one. Success stays at 23.8\%, then rises to 33.3\% and 43.5\%. In seed 1, success peaks at 35.7\% and falls to 28.6\%. With at most 12 validation tasks per client, one additional success can qualify a revision for installation. \Cref{app:results} gives all runs.
 
 \paragraph{How much experience accumulates.}
-The ALFWorld archive supplies the full 4,000 training examples from round one onward. Later rounds change which decisions appear in training while the example count stays fixed. WebShop starts with 200 to 293 examples across seeds and ends with 1,038 to 1,241. Here each round expands a comparatively small training set. Together these cases illustrate two ways in which repeated interaction can change the supervision available to the model.
+ALFWorld reaches the 4,000-example cap immediately. Later rounds change the examples while holding their number fixed. WebShop grows from 200--293 examples to 1,038--1,241.
 
 \subsection{Transfer to robot manipulation}
 \label{sec:robot}
 
 The robot clients search over concrete changes to an action plan (\cref{app:robot}). After repeated failures on an instruction, a client varies one field at a time, such as the grasp mode, placement mode, or selected object. A writer converts successful changes into EVA knowledge entries. Each entry is retrieved by an object phrase in the instruction. Of eight discoveries, six pass local checks, five pass peer checks, and four apply to tasks in the server's unperturbed scenes.
 
-The promoted entries match five of the 30 public tasks. Of the 1,079 training examples, 209 come from inputs that contained an entry during collection. The remaining examples come from successful decisions made without a retrieved entry.
+The promoted entries match five of the 30 public tasks. Of the 1,079 training examples, 209 come from inputs that contained an entry during collection.
 
 For wine bottles, the base planner selects the appropriate grasp in none of 25 evaluated plans. After training it selects that grasp in all 25 without the entry in context. The end-to-end improvement is smaller. Across 300 episodes, 26 failures become successes while 11 successes become failures, a net gain of 15 completed tasks. Training changes the planner while EVA keeps its geometric perception and motion execution fixed.
 
@@ -539,7 +561,7 @@ ScienceWorld & 0 & 30.6 & 49.8 & 45.4 & 47.6 & 48.3 & -- & -- & 21 & 9 & 3 \\
 \end{tabular*}
 \end{table}
 
-The number of successful edits and the number of successful public tasks capture different aspects of learning. WebShop seed 0 installs a single revision across five rounds. Its success rate grows from 25.4\% to 42.2\% after round one. The server can generate additional examples from the same guidance as the policy changes. ALFWorld seed 0 shows a different pattern. Performance peaks in round two and then falls by four points, even as the mean across seeds rises.
+The number of installed revisions alone does not predict the final score. On WebShop, seed 0 improves from 25.4\% to 42.2\% after the only revision is installed in round one.
 
 \begin{table}[h]
 \caption{\textbf{Paired outcomes at the final round.} Each entry is the number of tasks solved only by FedEvo (W) or only by the comparator (L). The first four rows sum counts over three seeds on the same tasks. Fresh denotes the separate 300-instance ALFWorld evaluation. The number of paired comparisons equals the number of tasks times the number of seeds.}
@@ -562,12 +584,26 @@ ScienceWorld & 271 & 1 & 69 & 21 & 34 & 38 \\
 \end{table}
 
 \paragraph{Paired evaluation.}
-We report across-seed variation in \cref{tab:main} and descriptive counts in \cref{tab:pairs}. For example, in ScienceWorld the four-task gap between prompting and training comprises 34 gains and 38 losses. On fresh ALFWorld instances, the success rates of Base, Prompt, and FedEvo are respectively 26.7/70.7/78.7 for seed 0, 27.0/75.3/80.0 for seed 1, and 23.3/74.7/82.3 for seed 2.
+On fresh ALFWorld instances, Base, Prompt, and FedEvo score 26.7/70.7/78.7 for seed 0, 27.0/75.3/80.0 for seed 1, and 23.3/74.7/82.3 for seed 2. \Cref{tab:pairs} reports paired outcomes.
 
-For the single-run comparisons against Server only in \cref{tab:server}, we compute a two-sided exact McNemar test for each benchmark. Given $w$ wins and $\ell$ losses, the probability is $\min\{1,2\Pr[X\leq\min(w,\ell)]\}$ with $X\sim\mathrm{Binomial}(w+\ell,1/2)$. In table order the unadjusted values are $6.74\times10^{-29}$, $3.98\times10^{-20}$, $0.0078$, $0.0088$, and $0.00018$. These tests compare paired episode outcomes for the two fitted models at seed 0. For the best individual ALFWorld source, the federated model wins 66 tasks and loses 19 in the first round.
+Comparing FedEvo with server self-training in \cref{tab:main} (panel A), two-sided exact McNemar tests on the paired outcomes give unadjusted $p$-values of $6.74\times10^{-29}$, $3.98\times10^{-20}$, $0.0078$, $0.0088$, and $0.00018$ in table order. For each pair of fitted policies, the test conditions on the tasks with different outcomes.
 
-\paragraph{Reading the one-source comparisons.}
-The server uses the same public pool for every source in a partition. Each source model is evaluated on all tasks. Under IID allocation the three source scores are 74.1, 67.9, and 44.9. Under the Dirichlet split they are 56.2, 56.6, and 40.9. The change in the gap to the source mean is driven by the lower individual scores under the Dirichlet split. The best IID source exceeds the federated model by 4.8 points. The best Dirichlet source falls 12.7 points below it.
+\begin{table}[h]
+\caption{\textbf{ALFWorld baselines by partition.} First-round success (\%) on 274 tasks for seed 0. Each source supplies skills for a separate model. Unrestricted sharing distributes every installed revision without peer validation. The last partition has no unrestricted run.}
+\label{tab:partitionbaselines}
+\centering
+\small
+\begin{tabular*}{.96\textwidth}{@{\extracolsep{\fill}}llrrr@{}}
+\toprule
+Partition & Individual sources & Mean & Unrestricted & FedEvo \\
+\midrule
+IID & 74.1, 67.9, 44.9 & 62.3 & 71.9 & 69.3 \\
+Dirichlet ($0.5$) & 56.2, 56.6, 40.9 & 51.2 & 65.3 & 69.3 \\
+Room & 64.2, 49.3, 43.8, 49.3 & 51.7 & 70.4 & 73.7 \\
+Task type & 37.2, 36.5, 59.1, 50.7, 55.5, 40.1 & 46.5 & --- & 76.3 \\
+\bottomrule
+\end{tabular*}
+\end{table}
 
 \clearpage
 \subsection{Performance by task type and source}
