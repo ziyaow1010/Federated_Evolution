@@ -29,7 +29,7 @@
 \printAffiliationsAndNotice{}
 
 \begin{abstract}
-Agents that access a model through an API accumulate experience in their own environments but cannot update the model locally. We introduce Federated Evolution (FE), which places non-parametric learning at the clients that collect experience and parametric learning at the server that hosts the model. Our algorithm, FedEvo, lets clients use the API to propose and verify skills and submit edits with paired evaluation statistics. The server uses these skills to solve public tasks, removes skill text from the inputs, and trains on successful actions for deployment without a skill library. Across five benchmarks, FedEvo improves success by 5.0 to 47.1 percentage points over the base model. On ALFWorld, a single round with six specialized clients reaches 76.3\% success, compared with 59.1\% for the best individual source and 31.8\% for server self-training on the same public tasks.
+Agents that use a model through an API can learn from local experience even when they have no access to the model weights. We introduce Federated Evolution (FE), which places non-parametric learning at the clients that collect experience and parametric learning at the server that hosts the model. In our algorithm, FedEvo, clients propose and validate skills in their own environments. The server uses these skills to solve public tasks and trains on successful actions after removing the skill text. The resulting model runs without a skill library and improves success by 5.0 to 47.1 percentage points over the base model across five benchmarks. In a three-round ALFWorld comparison, FedEvo achieves 74.8\% success, compared with 67.2\% for FedIT and 68.6\% for FLoRA. A client contributes about 5\,KB of skill text per accepted update and performs no local model training.
 \end{abstract}
 
 \section{Introduction}
@@ -58,14 +58,14 @@ Our contributions are threefold.
 \begin{itemize}
 \item We formulate FE for clients that can query a model and evaluate actions but hold no model weights. The learning objective is the performance of one shared model with no skills in its inference context.
 \item We develop \method{}, which combines paired validation of skill edits with task-specific routing and server training on public interactions. Its federated updates consist of text and evaluation statistics.
-\item We study five interactive benchmarks, including simulated robot manipulation. We measure how much clients expand the set of public tasks the server can solve and trace the benefit of federation to coverage across heterogeneous tasks.
+\item We evaluate five interactive benchmarks. In a three-round ALFWorld comparison with the same skill learning protocol, FedEvo solves 17 more tasks than FLoRA and 21 more than FedIT in the final round.
 \end{itemize}
 
 \section{Related Work}
 \label{sec:related}
 
 \paragraph{Federated optimization.}
-Client heterogeneity affects both the direction of local updates and how much clients benefit from one another. SCAFFOLD corrects local drift with control variates \citep{scaffold}, while pFedGraph estimates collaboration weights for personalized models \citep{graph}. Large language models make the cost of local optimization particularly salient. FedKSeed compresses communication using shared random seeds and zeroth-order updates \citep{fedkseed}. FLoRA aggregates low-rank factors from clients with different training capacities \citep{flora}. \citet{park} study population-based federated optimization under the same short name, FedEvo. In interactive environments, FedAgent and Fed-SE train local policies from experience and combine their parameter updates \citep{fedagent,fedse}. SemFed shares summaries of behavior and uses them to train local policies on ALFWorld and WebShop \citep{semfed}. Our clients optimize a set of procedures through an API. All parameter updates occur on the server.
+Client heterogeneity affects both the direction of local updates and how much clients benefit from one another. SCAFFOLD corrects local drift with control variates \citep{scaffold}, while pFedGraph estimates collaboration weights for personalized models \citep{graph}. Large language models make the cost of local optimization particularly salient. FedKSeed compresses communication using shared random seeds and zeroth-order updates \citep{fedkseed}. FedIT averages low-rank factors \citep{fedit}. FLoRA stacks them to preserve the weighted sum of client updates \citep{flora}. \citet{park} study population-based federated optimization under the same short name, FedEvo. In interactive environments, FedAgent and Fed-SE train local policies from experience and combine their parameter updates \citep{fedagent,fedse}. SemFed shares summaries of behavior and uses them to train local policies on ALFWorld and WebShop \citep{semfed}. Our clients optimize a set of procedures through an API. All parameter updates occur on the server.
 
 \paragraph{Federated distillation.}
 FedMD uses predictions on public examples to transfer knowledge between heterogeneous models \citep{fedmd}. FedDF trains a server model from an ensemble of client models on unlabeled data \citep{feddf}. FedGen learns a generator to supply additional supervision \citep{fedgen}. When clients have different expertise, the choice of whose predictions to trust depends on the example \citep{trust}. In \method{}, public tasks serve a related purpose. A task selects a procedure supplied by a client. The server can execute that procedure using its own policy and check the outcome in the public environment. This construction supplies a teacher even when no client can provide logits.
@@ -175,32 +175,26 @@ The first condition tests aggregate utility. The second bounds the largest measu
 For a public task of type $c$, the server retrieves the corresponding source section together with its eligible general skills. We denote the resulting text by $s_r(x)$. Skills from different sources can therefore guide different public tasks in the same round. This property matters when types have little overlap. Even with zero promotions, the server can train a shared model from all locally accepted sections. Cross-client validation controls how widely a skill is used during collection. Parameter sharing across tasks occurs in the server update.
 
 \begin{table*}[t]
-\caption{\textbf{Task success (\%) under the FedEvo evaluation protocol.} Panel A compares training methods from identical starting weights on the same public pool (round one, seed 0). The last row counts paired wins and losses against server self-training. Panel B evaluates the final scheduled round. Entries with $\pm$ give means and sample standard deviations over three seeds. The other two benchmarks use one seed. Only Prompt supplies skills at test time.}
-\label{tab:main}
+\caption{\textbf{Federated and centralized training on ALFWorld.} We report success rates with the number of solved tasks in parentheses. All methods use Qwen3.5-4B and the same 274 test tasks without skills (seed~0). Memory measures client GPU use for training. Uploads count adapter weights per client per round or skill text per accepted revision. Neither measure includes inference.}
+\label{tab:fed}
 \centering
 \small
-\renewcommand{\arraystretch}{1.07}
-\begin{tabular*}{\textwidth}{@{\extracolsep{\fill}}lccccc@{}}
+\renewcommand{\arraystretch}{1.08}
+\setlength{\tabcolsep}{3pt}
+\begin{tabular*}{\textwidth}{@{\extracolsep{\fill}}llccrrr@{}}
 \toprule
-Method & ALFWorld & WebShop & AppWorld & ScienceWorld & LIBERO-PRO \\
-Clients / test episodes & 6 / 274 & 3 / 500 & 3 / 168 & 7 / 271 & 6 / 300 \\
+& Training & Client GPU & Update & \multicolumn{3}{c}{Test success (\%)}\\
+\cmidrule(l){5-7}
+Method & data & memory & upload & Round 1 & Round 2 & Round 3 \\
 \midrule
-\multicolumn{6}{@{}l}{\textit{A. First round with a fixed public task pool}}\\
-Base & 32.5 & 6.8 & 26.8 & 30.6 & 57.0 \\
-Server self-training & 31.8 & 9.2 & 29.8 & 36.2 & 55.3 \\
-One source$^\dagger$ & 46.5 & 21.4 & 31.5 & 36.0 & --- \\
-FedEvo & \textbf{76.3} & \textbf{25.4} & \textbf{41.7} & \textbf{45.4} & \textbf{62.0} \\
-Wins / losses & 131 / 9 & 86 / 5 & 36 / 16 & 55 / 30 & 24 / 4 \\
+Server self-training & Public & --- & --- & 31.8\,{\footnotesize (87)} & 32.8\,{\footnotesize (90)} & 33.6\,{\footnotesize (92)} \\
+Centralized skill evolution & Public & --- & --- & 72.6\,{\footnotesize (199)} & 78.5\,{\footnotesize (215)} & \textbf{77.0}\,{\footnotesize (211)} \\
 \midrule
-\multicolumn{6}{@{}l}{\textit{B. Final deployment after 3, 5, 3, 3, and 1 rounds, respectively}}\\
-Base & \score{31.9}{1.4} & \score{6.9}{0.4} & \score{26.4}{2.4} & 30.6 & 57.0 \\
-Prompt (final skills) & \score{69.7}{2.0} & \score{25.0}{4.5} & \score{29.2}{4.5} & \textbf{49.8} & \textbf{64.7} \\
-FedEvo & \best{79.0}{3.6} & \best{45.4}{6.4} & \best{40.1}{10.2} & 48.3 & 62.0 \\
-Gain over Base (points) & $+47.1$ & $+38.5$ & $+13.7$ & $+17.7$ & $+5.0$ \\
+FedIT (FedAvg + LoRA) & Client & 18--20\,GB & $3\times122$\,MB & 67.2\,{\footnotesize (184)} & 67.9\,{\footnotesize (186)} & 67.2\,{\footnotesize (184)} \\
+FLoRA & Client & 18--20\,GB & $3\times122$\,MB & 73.7\,{\footnotesize (202)} & 67.9\,{\footnotesize (186)} & 68.6\,{\footnotesize (188)} \\
+\textbf{FedEvo} & Public & None & $\approx 5$\,KB & \textbf{76.3}\,{\footnotesize (209)} & \textbf{78.8}\,{\footnotesize (216)} & 74.8\,{\footnotesize (205)} \\
 \bottomrule
 \end{tabular*}
-\par\smallskip
-\parbox{\textwidth}{\footnotesize $^\dagger$One source averages six separate runs on ALFWorld and five on ScienceWorld. WebShop and AppWorld use the fashion and utilities clients, respectively. The robot experiment has no one-source run.}
 \end{table*}
 
 \subsection{Server-side parametric learning}
@@ -234,61 +228,85 @@ The federated update channel carries skill text and validation statistics. The s
 \section{Experiments}
 \label{sec:experiments}
 
-We study how client guidance changes the training data and how much of the benefit persists at deployment.
+We compare FedEvo with local and centralized training on ALFWorld and evaluate the shared policy on five benchmarks.
 
 \subsection{Experimental setup}
 \label{sec:setup}
 
 \paragraph{Clients and environments.}
-We simulate clients by partitioning environments along dimensions that change the procedures needed for success. In ALFWorld \citep{alf}, each of six clients has one household task type. In WebShop \citep{webshop}, clients specialize in beauty, fashion, or garden products. The test set also includes electronics and groceries. AppWorld \citep{app} assigns clients to Spotify, Venmo, and utilities. These agents write and execute code against application APIs. In ScienceWorld \citep{science}, seven clients conduct experiments on different science topics. For robot manipulation, we combine the object, goal, and spatial suites with two LIBERO-PRO perturbations \citep{libero}, giving six clients. The server uses the corresponding unperturbed environments. \Cref{app:setup} details the splits and interaction budgets.
+We partition ALFWorld by household task type \citep{alf}, WebShop by product category \citep{webshop}, AppWorld by application \citep{app}, and ScienceWorld by topic \citep{science}. For LIBERO-PRO, we cross the object, goal, and spatial suites with two perturbations \citep{libero}. The server uses unperturbed scenes. \Cref{app:setup} gives the splits and interaction budgets.
 
 \paragraph{Models and optimization.}
-All five benchmarks use Qwen3.5-4B \citep{qwen} as the shared API model. We enable vision for the EVA manipulation agent \citep{eva}. Clients query Claude Opus 5.5 \citep{claude} to write skill proposals from experience. The shared policy generates the actions for server training. We use the interaction templates of \texttt{verl-agent} \citep{gigpo} for ALFWorld and WebShop and adapt the action space for ScienceWorld. The server fits rank-16 LoRA adapters for three epochs at a learning rate of $10^{-4}$, following the adapter settings of \citet{cgsi}.
+We serve Qwen3.5-4B \citep{qwen} on all benchmarks and enable vision for EVA \citep{eva}. Clients use Claude Opus 5.5 \citep{claude} to write skill proposals. We adapt \texttt{verl-agent} templates \citep{gigpo} for ALFWorld, WebShop, and ScienceWorld. The server fits rank-16 LoRA adapters for three epochs at a learning rate of $10^{-4}$ \citep{cgsi}.
 
 \paragraph{Evaluation.}
-We evaluate each instance once per seed and report the fraction of successful episodes. ALFWorld combines the official seen and unseen splits. AppWorld uses \texttt{test\_normal} and ScienceWorld uses the easy preset. Methods within each seed share test tasks and evaluation seeds.
+We pair methods by task and seed, with one episode per test instance. We use the seen and unseen splits of ALFWorld, \texttt{test\_normal} for AppWorld, and the easy preset for ScienceWorld.
 
-\paragraph{Baselines.}
-\emph{Base} runs the original API model with the ordinary task prompt. \emph{Server self-training} collects successful trajectories without client skills and fits a LoRA adapter on them. \emph{One source} gives the server the skills of a single client and evaluates the resulting model on the full test population. We train both baselines on the same public tasks as FedEvo and compare their first round from identical initial weights. We also vary the client partition at seed~0.
-
-\emph{Prompt} tests how far the original model can go with access to the final FedEvo libraries. It uses the same task routing as skill-guided collection. We compare it with the final scheduled FedEvo model using the ordinary prompt. \Cref{app:setup} specifies the routing for test tasks outside the client partition.
-
-\subsection{Performance without a skill library}
-
-\Cref{tab:main}, panel B, shows that the updated model improves over Base on all five benchmarks. On ALFWorld, supplying the final skills in context raises success from 31.9\% to 69.7\%. Training with the guided trajectories raises success further to 79.0\% with the original inference interface. WebShop shows the largest separation between prompting and training. The trained model solves 45.4\% of goals compared with 25.0\% for Prompt. On both benchmarks, this ordering holds for each of the three seeds.
-
-The effects differ across environments. In AppWorld, two seeds gain 14.3 and 18.5 points over Prompt, while the third ties it at 28.6\%. In that run, the utilities client installs no revision across three rounds. On ScienceWorld and LIBERO-PRO, the trained model recovers most of the improvement provided by prompting, finishing 1.5 and 2.7 points below Prompt, respectively.
-
-\begin{table}[t]
-\caption{\textbf{Previously reported success (\%).} Each block follows its source's model, training budget, and evaluation protocol. The first compares reinforcement learning methods. The second evaluates rank-16 LoRA with skills removed at inference.}
-\label{tab:prior}
+\begin{table*}[t]
+\caption{\textbf{Success across five benchmarks (\%).} Panel A fixes the public pool and the initial policy (seed~0). Wins and losses compare FedEvo with server self-training. Panel B reports the last scheduled round. Entries with $\pm$ give the mean and sample standard deviation across three seeds. ScienceWorld and LIBERO-PRO use one seed. Only Prompt uses skills at test time.}
+\label{tab:main}
 \centering
 \small
-\begin{tabular*}{\columnwidth}{@{\extracolsep{\fill}}lrr@{}}
+\renewcommand{\arraystretch}{1.07}
+\begin{tabular*}{\textwidth}{@{\extracolsep{\fill}}lccccc@{}}
 \toprule
-Method & ALFWorld & WebShop \\
+Method & ALFWorld & WebShop & AppWorld & ScienceWorld & LIBERO-PRO \\
+Clients / test episodes & 6 / 274 & 3 / 500 & 3 / 168 & 7 / 271 & 6 / 300 \\
 \midrule
-\multicolumn{3}{@{}l}{\textit{Qwen2.5-1.5B-Instruct} \citep[Table~2]{semfed}}\\
-Local GRPO & 36.5 & 52.6 \\
-Centralized & 51.6 & 57.8 \\
-FedAvg & 60.7 & 59.6 \\
-FedProx & 62.0 & 60.4 \\
-FedAgent & 64.1 & 61.7 \\
-SemFed & 67.3 & 64.8 \\
+\multicolumn{6}{@{}l}{\textit{A. First round with a fixed public task pool}}\\
+Base & 32.5 & 6.8 & 26.8 & 30.6 & 57.0 \\
+Server self-training & 31.8 & 9.2 & 29.8 & 36.2 & 55.3 \\
+One source$^\dagger$ & 46.5 & 21.4 & 31.5 & 36.0 & --- \\
+FedEvo & \textbf{76.3} & \textbf{25.4} & \textbf{41.7} & \textbf{45.4} & \textbf{62.0} \\
+Wins / losses & 131 / 9 & 86 / 5 & 36 / 16 & 55 / 30 & 24 / 4 \\
 \midrule
-\multicolumn{3}{@{}l}{\textit{Qwen3.5-4B} \citep[Table~2]{cgsi}}\\
-Base & 39.4 & 6.8 \\
-SFT (skill kept) & 51.8 & 11.0 \\
-SFT (skill dropped) & 80.3 & 36.6 \\
-VLM Audit (Rewrite) & 81.8 & 39.8 \\
-CGSI (Rewrite) & 76.3 & 37.4 \\
-CGSI (Mask) & 79.9 & 38.6 \\
+\multicolumn{6}{@{}l}{\textit{B. Final deployment after 3, 5, 3, 3, and 1 rounds, respectively}}\\
+Base & \score{31.9}{1.4} & \score{6.9}{0.4} & \score{26.4}{2.4} & 30.6 & 57.0 \\
+Prompt (final skills) & \score{69.7}{2.0} & \score{25.0}{4.5} & \score{29.2}{4.5} & \textbf{49.8} & \textbf{64.7} \\
+FedEvo & \best{79.0}{3.6} & \best{45.4}{6.4} & \best{40.1}{10.2} & 48.3 & 62.0 \\
+Gain over Base (points) & $+47.1$ & $+38.5$ & $+13.7$ & $+17.7$ & $+5.0$ \\
 \bottomrule
 \end{tabular*}
-\end{table}
+\par\smallskip
+\parbox{\textwidth}{\footnotesize $^\dagger$One source averages six separate runs on ALFWorld and five on ScienceWorld. WebShop and AppWorld use the fashion and utilities clients, respectively. The robot experiment has no one-source run.}
+\end{table*}
 
-\paragraph{Comparison with prior work.}
-\Cref{tab:prior} separates two training settings. \citet{semfed} sample two of 100 clients per round for 70 rounds and train policies locally. \citet{cgsi} use the same backbone and test set sizes as our study, with demonstrations collected on 1,920 tasks per benchmark. Their skill-dropped SFT is closest to our server update. The original model already differs on ALFWorld (39.4\% versus 31.9\%), so we measure the effect of client guidance within the paired runs of \cref{tab:main}.
+\subsection{Federated and centralized training}
+\label{sec:fl}
+
+\Cref{tab:fed} compares five methods over three rounds on ALFWorld (seed~0). We test all five without skills.
+
+\paragraph{Federated fine-tuning.}
+FedIT \citep{fedit} and FLoRA \citep{flora} use the same skill generation and validation protocol as FedEvo. Each of six clients collects demonstrations on 80 local tasks of one type, removes skills from successful trajectories, and trains an adapter. Clients synchronize after each epoch. FedIT averages the two LoRA factors separately and FLoRA stacks them. FedEvo trains one adapter on demonstrations from 80 public tasks per type. All three use 4,000 examples and three epochs per round.
+
+FedEvo leads both federated baselines in all three rounds. In round three, FedEvo solves 205 tasks, compared with 184 for FedIT and 188 for FLoRA. The paired gains are 7.7 and 6.2 points ($p=0.013$ and $0.040$, respectively). FLoRA solves 18 more tasks than FedIT in round one ($p=0.015$). The two tie in round two and differ by two tasks in round three. \Cref{app:fed} gives the full paired comparisons.
+
+\paragraph{Client resources.}
+FedIT and FLoRA require 18--20\,GB of GPU memory per client and three 122\,MB uploads per round, totaling 366\,MB. A FedEvo client sends at most one revision per round, about 5\,KB of text, plus validation counts. These update sizes exclude policy and writer API traffic.
+
+\paragraph{Centralized skill evolution.}
+The server learns skills for all six task types using 40 public tasks per type for exploration and 40 for validation. It uses the same writer and acceptance thresholds as FedEvo. FedEvo solves ten more test tasks in round one and one more in round two. In round three the centralized model finishes six tasks ahead (77.0\% versus 74.8\%, $p=0.49$). FedEvo delegates skill discovery and validation to the clients. Both methods fit the shared policy to public demonstrations.
+
+\paragraph{Server self-training.}
+We also let the server collect successful demonstrations on the same 480 public tasks without any skills. The server solves 134, 139, and 139 public tasks in successive rounds. Three rounds of training on the accumulated successes bring test performance from 32.5\% to 33.6\%, a net gain of three tasks.
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\columnwidth]{figures/training_tasks.pdf}
+\caption{\textbf{ALFWorld tasks represented in training.} Each marker counts distinct tasks in the cumulative data for that round (seed~0). FedIT and FLoRA draw from six local pools of 80 tasks each. Centralized skill evolution and FedEvo draw from the same 480 public tasks.}
+\label{fig:training}
+\end{figure}
+
+\paragraph{Training data.}
+By round three, FedEvo draws on 416 distinct tasks, compared with 417 for FedIT and 421 for FLoRA (\cref{fig:training}). The local methods cover slightly more training tasks, yet the server adapter solves more test instances. The pools share types but differ in task instances.
+
+\subsection{Performance without a skill library}
+\label{sec:deployment}
+
+\paragraph{Comparisons across environments.}
+In \cref{tab:main}, \emph{Base} uses the original model. \emph{Prompt} adds the final FedEvo skills to Base at inference. FedEvo deploys the trained model without skills. Two controls use the same public tasks in round one. \emph{Server self-training} uses no skills and \emph{One source} uses a single client's skills.
+
+FedEvo improves over Base on every benchmark and exceeds Prompt in every ALFWorld and WebShop seed. On WebShop, success reaches 45.4\% with training and 25.0\% with prompting. AppWorld gains 14.3 and 18.5 points over Prompt in two seeds and ties in the third. Prompt leads by 1.5 and 2.7 points on ScienceWorld and LIBERO-PRO. \Cref{tab:prior} lists results from other protocols.
 
 \begin{table}[t]
 \caption{\textbf{Fresh ALFWorld instances.} After fixing the protocol, we evaluated all three final models and libraries on 50 new tasks of each type. Entries are mean success rates (\%).}
@@ -312,10 +330,7 @@ All & \score{25.7}{2.0} & \score{73.6}{2.5} & \best{80.3}{1.9} \\
 \end{table}
 
 \paragraph{New instances and categories.}
-We reserved a separate set of 300 ALFWorld tasks outside the original partitions and evaluated it once after fixing the method. Equal numbers of tasks per type remove the influence of the original test frequencies. \Cref{tab:fresh} shows that \method{} exceeds Prompt in five of six types. The largest differences occur on two-object and cleaning tasks. Picking is the exception, where Prompt leads by 2.7 points. On WebShop, the updated model also improves on both categories absent from the client partition. Success rises from 13\% to 52\% on electronics and from 4\% to 20\% on groceries in seed 0.
-
-\subsection{How client skills change server training}
-\label{sec:ablation}
+After fixing the method, we evaluated 300 fresh ALFWorld tasks, 50 per type. FedEvo reaches 80.3\% and exceeds Prompt on five types (\cref{tab:fresh}). On WebShop, two categories are absent from the client partition. In seed~0, success rises from 13\% to 52\% on electronics and from 4\% to 20\% on groceries.
 
 \begin{figure}[t]
 \centering
@@ -325,25 +340,15 @@ We reserved a separate set of 300 ALFWorld tasks outside the original partitions
 \end{figure}
 
 \paragraph{Public supervision.}
-\Cref{fig:public} shows how skills change which tasks supply training data. On ALFWorld, guided collection solves 347 public tasks and unguided collection solves 134. Even with maximal overlap, at least 213 of the 347 guided successes yield supervision on otherwise unsolved tasks. On WebShop the corresponding lower bound is 24 of 34.
-
-\paragraph{Downstream performance.}
-On ALFWorld, FedEvo solves 131 tasks missed by server self-training and loses nine (\cref{tab:main}, panel A). On ScienceWorld, self-training adds 5.6 points over Base, and client skills add another 9.2 points.
+Skills increase the number of public tasks that yield successful examples (\cref{fig:public}). On ALFWorld, guided collection solves 347 tasks versus 134 without guidance. At least 213 guided solutions therefore cover otherwise unsolved tasks. On WebShop this lower bound is 24 of 34. On ALFWorld, FedEvo solves 131 tasks missed by server self-training and loses nine (\cref{tab:main}, panel A). On ScienceWorld, self-training adds 5.6 points over Base, and client skills add another 9.2 points.
 
 \subsection{What federation adds across clients}
 \label{sec:hetero}
 
 \paragraph{Source coverage.}
-On ALFWorld, the six one-source models average 46.5\%, and the best reaches 59.1\% (\cref{fig:coverage}). This source, cleaning, even outperforms the two-object specialist on two-object tasks. The shared model reaches 76.3\% on the same test set. Against the best individual source it gains 66 successes and loses 19.
+The six ALFWorld specialists average 46.5\% (\cref{fig:coverage}). FedEvo wins 66 tasks and loses 19 against the best individual source, cleaning (76.3\% versus 59.1\%).
 
-We can separate improvements on a source's own type from improvements on the other five. Let $n_c$ denote the number of test tasks of type $c$, and let $a_{ic}$ and $f_c$ be the success fractions of source $i$ and the federated model on that type. For $N=\sum_c n_c$ and $K$ sources, the gain over the mean source is
-\begin{equation}
-\label{eq:coverage}
-\frac{1}{KN}\left[
-\sum_c n_c(f_c-a_{cc})+
-\sum_c\sum_{i\ne c} n_c(f_c-a_{ic})\right].
-\end{equation}
-The first term uses the outlined cells in \cref{fig:coverage}. Routing each task to its matching specialist gives $200/274$ successes (73.0\%), compared with $209/274$ for the shared model. Across the other five source choices per task, the specialists solve 565 of 1,370 comparisons. The shared model solves $5\times209=1{,}045$. Thus 480 of the 489 net gains in \cref{eq:coverage} come from cases outside a source's own specialty. This decomposition reuses the same 274 tasks for each source. \Cref{app:types} gives the counts for each row.
+Routing each task to the matching specialist gives 200 of 274 successes (73.0\%), nine fewer than the shared model. Across the five other source choices per task, specialists solve 565 of 1,370 cases and FedEvo solves $5\times209=1{,}045$. Thus 480 of 489 net gains occur outside the source's specialty. The calculation reuses each test task across sources.
 
 \begin{figure}[t]
 \centering
@@ -363,7 +368,7 @@ The first term uses the outlined cells in \cref{fig:coverage}. Routing each task
 With three clients, switching from IID to a Dirichlet split reduces mean one-source success from 62.3\% to 51.2\% while FedEvo stays at 69.3\% (\cref{fig:part}). With four room clients, non-kitchen sources solve 22.8--31.7\% of kitchen tasks. The kitchen source reaches 62.1\% and FedEvo reaches 67.6\%. The best individual source leads FedEvo by 4.8 points under IID allocation and trails by 12.7 under the Dirichlet split.
 
 \paragraph{Specialization beyond households.}
-In WebShop, fashion supplies the only accepted revision in round one. Both the single-source and federated runs thus draw on one author. In ScienceWorld, five of seven clients install a revision in round one. Their individual models average 36.0\% success, with the best at 40.6\%. The shared model reaches 45.4\%. The classification source alone solves 85.0\% of classification tasks, a rate the shared model matches. Transfer can also have a cost. On forces, success decreases from 50.0\% for Base to 40.0\% after one round and 30.0\% after three.
+On WebShop, only fashion supplies a revision in round one. On ScienceWorld, five clients install revisions. Their models average 36.0\% and the best reaches 40.6\%. FedEvo reaches 45.4\% and matches the classification specialist's 85.0\% on its own topic. On forces, success falls from 50.0\% for Base to 40.0\% after one round and 30.0\% after three.
 
 \begin{table}[t]
 \caption{\textbf{Scope of accepted revisions.} Counts sum over rounds and seeds. Each promoted revision is also included in the installed count. The last column is the share of installed revisions that retain their original scope.}
@@ -383,7 +388,7 @@ ScienceWorld & 21 & 9 & 3 & 66.7\% \\
 \end{table}
 
 \paragraph{Sharing a skill versus sharing its effect.}
-\Cref{tab:scope} traces how far a proposal travels. At least two thirds of the installed revisions on every text benchmark retain their original scope. Across three ALFWorld runs, clients install 33 of 108 proposed revisions. Only three qualify as general skills, all in seed 2. Seeds 0 and 1 therefore reach 74.8\% and 80.7\% without a single cross-client promotion. A task-specific revision enters the corresponding public rollouts and contributes to the same parameter update as the other sections. A client can acquire the resulting behavior through the API even if its own library never contains the source text.
+At least two thirds of installed revisions on each text benchmark retain their original scope (\cref{tab:scope}). ALFWorld clients promote only three of 33 installed revisions, all in seed~2. Seeds 0 and 1 reach 74.8\% and 80.7\% without any promotions. A specialized skill can guide a public rollout and thereby influence every client through the updated API.
 
 Peer validation improves on unrestricted sharing by 3.3 points for room clients and 4.0 for Dirichlet clients. With IID clients, unrestricted sharing leads by 2.6 points (\cref{tab:partitionbaselines}).
 
@@ -400,16 +405,14 @@ ALFWorld reaches the 4,000-example cap immediately. Later rounds change the exam
 \subsection{Transfer to robot manipulation}
 \label{sec:robot}
 
-The robot clients search over concrete changes to an action plan (\cref{app:robot}). After repeated failures on an instruction, a client varies one field at a time, such as the grasp mode, placement mode, or selected object. A writer converts successful changes into EVA knowledge entries. Each entry is retrieved by an object phrase in the instruction. Of eight discoveries, six pass local checks, five pass peer checks, and four apply to tasks in the server's unperturbed scenes.
+After repeated failures on a robot instruction, a client varies the grasp, placement, or object selection one field at a time (\cref{app:robot}). A writer converts successful changes into EVA entries retrieved by object phrase. Of eight discoveries, six pass local checks, five pass peer checks, and four apply to unperturbed public scenes. The entries match five of 30 public tasks and guide 209 of 1,079 training examples.
 
-The promoted entries match five of the 30 public tasks. Of the 1,079 training examples, 209 come from inputs that contained an entry during collection.
-
-For wine bottles, the base planner selects the appropriate grasp in none of 25 evaluated plans. After training it selects that grasp in all 25 without the entry in context. The end-to-end improvement is smaller. Across 300 episodes, 26 failures become successes while 11 successes become failures, a net gain of 15 completed tasks. Training changes the planner while EVA keeps its geometric perception and motion execution fixed.
+On the 60 test episodes involving the relevant objects, the number of successes rises from 24 to 41. For wine bottles, the base planner selects the appropriate grasp in none of 25 evaluated plans. After training it selects that grasp in all 25 without the entry in context. Across 300 episodes, 26 failures become successes and 11 successes become failures. The net gain of 15 comprises 17 additional successes on the 60 relevant episodes and two fewer on the other 240. Training changes the planner while EVA keeps its geometric perception and motion execution fixed.
 
 \section{Conclusion}
 \label{sec:conclusion}
 
-Federated Evolution separates learning from local experience and updating shared parameters. Clients with API access learn procedures through interaction and paired evaluation. The server exercises these procedures on public tasks and trains one model that clients can use without a skill library. The strongest effect of collaboration in our experiments is broader task coverage. Even procedures that remain specific to one client can contribute to a model used by all. This makes the choice of public tasks a central part of federated training. A useful next step is to select tasks in response to newly received procedures, especially those that the current public pool rarely exercises.
+Federated Evolution places non-parametric learning at the data owner and parametric learning at the model server. Clients contribute procedures that they can test locally. The server turns these procedures into demonstrations on public tasks. In our ALFWorld comparison, one server-trained model outperforms both federated adapter baselines without requiring clients to hold model weights. Across environments, even skills that remain specialized can benefit a shared model. An open question is how to choose public tasks that exercise newly discovered procedures.
 
 \section*{AI Disclosure Statement}
 We used AI coding agents to implement and run experiments and summarize the results. We used ChatGPT to search the literature, draft and revise the manuscript, and write the figure generation code. The remote language models used as components of the experiments are described in \cref{sec:experiments}.
@@ -429,7 +432,7 @@ An organization with limited hardware could contribute procedures for a shared a
 
 \subsection{Task allocation and interaction budgets}
 
-Clients maintain separate exploration and validation splits. Each round takes the next batch of exploration tasks, cycling when a client exhausts the split. The held-out validation tasks remain fixed across rounds. Clients use the same seed for the two arms of each comparison. The server checks the identifier of every training task against the public pool. The splits share task types but no task instances.
+Clients maintain separate exploration and validation splits. Each round takes the next batch of exploration tasks, cycling when a client exhausts the split. The held-out validation tasks remain fixed across rounds. Clients use the same seed for the two arms of each comparison. For FedEvo, the server checks every training task identifier against the public pool. Its client, public, and test splits share task types but no task instances.
 
 \begin{table}[h]
 \caption{\textbf{Text benchmark configurations.} The exploration and local validation budgets are per client per round. Peer validation is per incoming revision per peer. Episode ranges are measured across runs and rounds.}
@@ -464,7 +467,7 @@ Training sequence length & 4,096 & 4,096 & 6,400 & 4,096 \\
 \end{table}
 
 \paragraph{Interaction policies.}
-ALFWorld clients inspect an object under light, place an object, clean it, cool it, heat it, or place two objects. WebShop clients optimize a continuous reward for selecting products, while evaluation reports complete success. ScienceWorld uses the benchmark action inventory. These three agents keep the two most recent interaction steps in the prompt. AppWorld uses its official execution environment and greedy decoding. Each app exposes its available private exploration tasks every round. In AppWorld seed 2, round one has no accepted skills and no public collection. We use evaluation seed $9000+s$ for run seed $s$ on the text benchmarks.
+ALFWorld clients inspect an object under light, place an object, clean it, cool it, heat it, or place two objects. WebShop clients specialize in beauty, fashion, and garden products. Their validation uses a continuous reward and evaluation reports complete success. AppWorld clients write and execute code for Spotify, Venmo, and utilities. ScienceWorld uses the benchmark action inventory. These three agents keep the two most recent interaction steps in the prompt. AppWorld uses its official execution environment and greedy decoding. Each app exposes its available private exploration tasks every round. In AppWorld seed 2, round one has no accepted skills and no public collection. We use evaluation seed $9000+s$ for run seed $s$ on the text benchmarks.
 
 \paragraph{Proposal generation and routing.}
 The writer uses the SkillRL memory and skill generation prompts with text input, medium reasoning effort, and tools disabled. The resulting library has a general section and sections indexed by task type. During collection the server routes a public task to the corresponding section. For Prompt, a test task of a represented type receives its client's final library. ALFWorld uses the task type to route instances in both test splits. For WebShop and AppWorld, tasks outside the represented client types use the union of general skills. The deployed policy uses the benchmark prompt without skill retrieval.
@@ -665,5 +668,70 @@ Success (\%) & 38.0 & 40.6 & 34.3 & 29.9 & 37.3 & \textbf{45.4} \\
 
 \paragraph{Individual expertise.}
 The source with the highest overall success need not be the strongest on every task. On ScienceWorld the electricity source achieves the highest overall score among individual clients. On classification tasks, however, it solves 47.5\% compared with 85.0\% for the classification client. On electricity tasks, the matter and chemistry client reaches 50.0\%, ahead of the electricity client's 26.7\%. The overlap between sources varies across topics.
+
+\clearpage
+\subsection{ALFWorld baseline protocols and paired comparisons}
+\label{app:fed}
+
+\paragraph{Local training.}
+For FedIT and FLoRA, each client collects trajectories on 80 tasks of its own type with the current global policy and validated skills. Clients accumulate successful trajectories, remove the skill text from the training inputs, and fit rank-16 adapters. Each outer round starts from the same Qwen3.5-4B base weights. All six clients participate in three consecutive aggregation steps, training for one epoch between aggregations. FedEvo instead fits one rank-16 adapter for three epochs on the public trajectories. \Cref{fig:training} counts distinct training tasks across all clients for the local methods and across the public pool for the server methods.
+
+Let $A_i,B_i$ denote the local LoRA factors and $w_i$ the fraction of training examples supplied by client $i$. Absorbing the common LoRA scaling into the factors, the two aggregation rules give
+\begin{equation}
+\Delta_{\rm FedIT}=\left(\sum_i w_i B_i\right)\left(\sum_i w_i A_i\right),
+\qquad
+\Delta_{\rm FLoRA}=[w_1B_1\;\cdots\;w_KB_K]
+\begin{bmatrix}A_1\\\vdots\\A_K\end{bmatrix}
+=\sum_i w_iB_iA_i.
+\end{equation}
+FLoRA merges each aggregate into the model and starts the next step with new local adapters. Across three steps, the stacked representation has width $3\times6\times16=288$. The maximum absolute difference between the stacked product and the weighted sum was $3\times10^{-12}$.
+
+\paragraph{Server baselines.}
+In centralized skill evolution the server has access to all six task categories. It proposes 36 revisions on the public pool. Of these, 18 pass validation and 11 are installed. Server self-training collects successes on the entire public pool each round without any skill library. Both methods accumulate successful trajectories and retrain from the base model at each round.
+
+\begin{table}[h]
+\caption{\textbf{Paired ALFWorld comparisons.} FedEvo minus each alternative on the same 274 test tasks at seed~0. We compute differences in percentage points (pp) from the original success counts. We report unadjusted two-sided exact McNemar $p$-values for the paired predictions of the fitted models.}
+\label{tab:fedpaired}
+\centering
+\small
+\setlength{\tabcolsep}{4pt}
+\begin{tabular*}{\textwidth}{@{\extracolsep{\fill}}lrrrrrrrrr@{}}
+\toprule
+& \multicolumn{3}{c}{Round 1} & \multicolumn{3}{c}{Round 2} & \multicolumn{3}{c}{Round 3} \\
+\cmidrule(lr){2-4}\cmidrule(lr){5-7}\cmidrule(lr){8-10}
+Comparator & Tasks & pp & $p$ & Tasks & pp & $p$ & Tasks & pp & $p$ \\
+\midrule
+FedIT & $+25$ & $+9.1$ & $0.0013$ & $+30$ & $+10.9$ & $<0.001$ & $+21$ & $+7.7$ & $0.013$ \\
+FLoRA & $+7$ & $+2.6$ & $0.38$ & $+30$ & $+10.9$ & $<0.001$ & $+17$ & $+6.2$ & $0.040$ \\
+Centralized skill evolution & $+10$ & $+3.6$ & $0.22$ & $+1$ & $+0.4$ & $1.00$ & $-6$ & $-2.2$ & $0.49$ \\
+\bottomrule
+\end{tabular*}
+\end{table}
+
+\begin{table}[h]
+\caption{\textbf{Previously reported success (\%) under the respective training and evaluation protocols.} The left block reports reinforcement learning results. The right block reports rank-16 LoRA results with the skill library removed at inference.}
+\label{tab:prior}
+\centering
+\small
+\setlength{\tabcolsep}{4pt}
+\begin{tabular*}{\textwidth}{@{\extracolsep{\fill}}lrr@{\hspace{20pt}}lrr@{}}
+\toprule
+\multicolumn{3}{c}{Qwen2.5-1.5B-Instruct \citep[Table~2]{semfed}} &
+\multicolumn{3}{c}{Qwen3.5-4B \citep[Table~2]{cgsi}} \\
+\cmidrule(r){1-3}\cmidrule(l){4-6}
+Method & ALFWorld & WebShop & Method & ALFWorld & WebShop \\
+\midrule
+Local GRPO & 36.5 & 52.6 & Base & 39.4 & 6.8 \\
+Centralized & 51.6 & 57.8 & SFT (skill kept) & 51.8 & 11.0 \\
+FedAvg & 60.7 & 59.6 & SFT (skill dropped) & 80.3 & 36.6 \\
+FedProx & 62.0 & 60.4 & VLM Audit (Rewrite) & 81.8 & 39.8 \\
+FedAgent & 64.1 & 61.7 & CGSI (Rewrite) & 76.3 & 37.4 \\
+SemFed & 67.3 & 64.8 & CGSI (Mask) & 79.9 & 38.6 \\
+\bottomrule
+\end{tabular*}
+\end{table}
+
+\paragraph{Published protocols.}
+\Cref{tab:prior} separates two training settings. \citet{semfed} sample two of 100 clients per round for 70 rounds and train policies locally. \citet{cgsi} use the same backbone and test set sizes as our study, with demonstrations collected on 1,920 tasks per benchmark. Their skill-dropped SFT is closest to our server update. The base policy scores 39.4\% on ALFWorld in their evaluation and 31.9\% in ours. Tables~\ref{tab:fed} and~\ref{tab:main} report our own runs.
 
 \end{document}

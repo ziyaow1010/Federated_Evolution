@@ -145,6 +145,40 @@ def public():
     save("public")
 
 
+
+def training_tasks():
+    """ALFWorld seed 0, different tasks represented in the training archive."""
+    canvas(233, 123)
+    xs = lambda n: 65 + (n - 340)*1.78
+    ys = [29, 51, 73, 95]
+    colors = [muted, orange, blue]
+
+    def mark(x, y, j):
+        ax.scatter([x], [y], marker=["o", "s", "D"][j],
+                   s=[24, 22, 24][j], color=colors[j], edgecolors="white",
+                   linewidths=.55, zorder=6)
+    for j, x in enumerate([22, 91, 160]):
+        mark(x, 5, j)
+        label(x + 7, 5, f"Round {j+1}", 7.6, ink, False, "left")
+    for n in [340, 360, 380, 400, 420]:
+        path([(xs(n), 15), (xs(n), 103)], line, .6, zorder=0)
+        label(xs(n), 109, n, 7.1, muted)
+    label(141, 119, "Distinct training tasks", 7.7)
+    for i, (method, values) in enumerate([
+            ("Centralized", (350,392,408)), ("FedIT", (363,398,417)),
+            ("FLoRA", (363,414,421)), ("FedEvo", (347,395,416))]):
+        y = ys[i]
+        label(0, y, method, 7.95, blue if i==3 else ink, i==3, "left")
+        path([(xs(values[0]),y), (xs(values[-1]),y)], "#A9BCCB", 1.25)
+        for j, n in enumerate(values):
+            mark(xs(n), y, j)
+            dx = [-5.2, -5.2, 5.2][j]
+            label(xs(n) + dx, y, str(n), 7.45, colors[j], j==2,
+                  "right" if j!=2 else "left", bbox=dict(
+                      boxstyle="square,pad=0.075", linewidth=0, facecolor="white"))
+    save("training_tasks")
+
+
 def rounds():
     canvas(485, 119)
     datasets = [
@@ -281,4 +315,5 @@ if __name__ == "__main__":
     overview()
     partitions()
     public()
+    training_tasks()
     rounds()

@@ -17,7 +17,7 @@ pdflatex example_paper.tex
 
 ## Redraw the figures
 
-The five vector PDFs are included, so the paper builds without Python. To regenerate them with NumPy and Matplotlib installed, run
+The six vector PDFs are included, so the paper builds without Python. To regenerate them with NumPy and Matplotlib installed, run
 
 ```sh
 python figures/draw.py
